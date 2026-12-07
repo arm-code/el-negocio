@@ -29,7 +29,8 @@ export async function proxy(req: NextRequest) {
   const privateRoutes = [
     '/dashboard',
     '/configuracion',
-    '/usuarios',
+    '/equipo',
+    '/avisos',
     '/gestion-productos',
     '/tools',
   ];
@@ -57,7 +58,8 @@ export const config = {
     '/gestion-productos/:path*',
     '/configuracion/:path*',
     '/tools/:path*',
-    '/usuarios/:path*',
+    '/equipo/:path*',
+    '/avisos/:path*',
     '/auth/:path*',
   ],
 };

@@ -97,11 +97,14 @@ async function main() {
 
       const { rows } = await db.query(
         `INSERT INTO elnegocio.users (email, password_hash) VALUES ($1, $2)
-         ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash, updated_at = now()
+         ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash,
+           password_changed_at = now(), updated_at = now()
          RETURNING id`,
         [email, hash],
       );
       const userId = rows[0].id as string;
+      // Los dispositivos con avisos se vuelven a activar con la contraseña nueva
+      await db.query(`DELETE FROM elnegocio.push_subscriptions WHERE user_id = $1`, [userId]);
       console.log(`OK: contraseña guardada para ${email}`);
 
       if (slug) {
