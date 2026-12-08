@@ -33,7 +33,7 @@ import type { InventoryItem, InventoryItemsQueryParams, InventoryLoan } from '@/
 
 const PAGE_SIZE = 30
 
-type Quick = 'all' | 'low' | 'empty'
+type Quick = 'all' | 'low' | 'empty' | 'review'
 type Sort = 'name' | 'least' | 'recent'
 
 const SORTS: readonly { value: Sort; label: string; params: Pick<InventoryItemsQueryParams, 'sortBy' | 'sortOrder'> }[] = [
@@ -179,10 +179,12 @@ export default function ItemsTab({ openItemId }: { openItemId?: string | null })
     setIsDetailOpen(true)
   }
 
-  const quickChips: { value: Quick | 'out' | 'overdue'; label: string; count?: number }[] = [
+  const quickChips: { value: Quick | 'out' | 'overdue' | 'pending'; label: string; count?: number }[] = [
     { value: 'all', label: 'Todos', count: summary?.total },
     ...(summary?.low ? [{ value: 'low' as const, label: 'Por acabarse', count: summary.low }] : []),
     ...(summary?.empty ? [{ value: 'empty' as const, label: 'Agotados', count: summary.empty }] : []),
+    ...(summary?.review ? [{ value: 'review' as const, label: 'Por contar', count: summary.review }] : []),
+    ...(summary?.pending ? [{ value: 'pending' as const, label: 'Por entregar', count: summary.pending }] : []),
     ...(summary?.out ? [{ value: 'out' as const, label: 'Fuera', count: summary.out }] : []),
     ...(summary?.overdue ? [{ value: 'overdue' as const, label: 'Vencidos', count: summary.overdue }] : []),
   ]
@@ -203,7 +205,7 @@ export default function ItemsTab({ openItemId }: { openItemId?: string | null })
       {/* Accesos rápidos: solo los que tienen algo */}
       <section aria-label="Accesos rápidos" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:px-0">
         {quickChips.map((chip) =>
-          chip.value === 'out' || chip.value === 'overdue' ? (
+          chip.value === 'out' || chip.value === 'overdue' || chip.value === 'pending' ? (
             <Button
               key={chip.value}
               asChild
@@ -224,7 +226,7 @@ export default function ItemsTab({ openItemId }: { openItemId?: string | null })
               className={cn(
                 'h-10 shrink-0 rounded-full px-4',
                 quick !== chip.value && chip.value === 'empty' && 'text-destructive',
-                quick !== chip.value && chip.value === 'low' && TONE.low
+                quick !== chip.value && (chip.value === 'low' || chip.value === 'review') && TONE.low
               )}
             >
               {chip.label}

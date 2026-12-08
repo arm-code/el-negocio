@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PaginatedResultDto } from '../../common/dto/paginated-result.dto';
@@ -16,6 +21,7 @@ import { EventStatus } from './enums/event-status.enum';
 import { SalesNote } from '../sales-notes/entities/sales-note.entity';
 import { sortColumn } from '../../common/utils/sort-column';
 import { NotificationsService } from '../notifications/notifications.service';
+import { NoteInventoryService } from '../inventory/services/note-inventory.service';
 
 /** Cómo estaba antes de cambiarlo, para saber qué avisar. */
 const snapshot = ({
@@ -38,6 +44,8 @@ const snapshot = ({
 
 @Injectable()
 export class EventsService {
+  private readonly logger = new Logger(EventsService.name);
+
   constructor(
     @InjectRepository(BusinessEvent)
     private readonly eventRepository: Repository<BusinessEvent>,
@@ -46,7 +54,32 @@ export class EventsService {
     @InjectRepository(SalesNote)
     private readonly salesNoteRepository: Repository<SalesNote>,
     private readonly notifications: NotificationsService,
+    private readonly noteInventory: NoteInventoryService,
   ) {}
+
+  /**
+   * Lo que renta la nota ligada sale el día del evento, si todavía no sale. No frena
+   * el evento: si no se puede (p. ej. no alcanza hoy), la nota conserva sus fechas.
+   */
+  private async followEvent(
+    businessId: string,
+    userId: string,
+    event: BusinessEvent,
+  ) {
+    if (!event.noteId) return;
+    try {
+      await this.noteInventory.followEvent(
+        businessId,
+        userId,
+        event.noteId,
+        event.eventDate,
+      );
+    } catch (error) {
+      this.logger.warn(
+        `No se pudieron pasar las fechas del evento ${event.id} a su nota: ${(error as Error).message}`,
+      );
+    }
+  }
 
   async create(
     businessId: string,
@@ -54,9 +87,14 @@ export class EventsService {
     dto: CreateBusinessEventDto,
   ): Promise<BusinessEventResponseDto> {
     if (dto.noteId) {
-      const noteExists = await this.salesNoteRepository.existsBy({ id: dto.noteId, businessId });
+      const noteExists = await this.salesNoteRepository.existsBy({
+        id: dto.noteId,
+        businessId,
+      });
       if (!noteExists) {
-        throw new BadRequestException(`No se encontró la nota/cotización con id "${dto.noteId}".`);
+        throw new BadRequestException(
+          `No se encontró la nota/cotización con id "${dto.noteId}".`,
+        );
       }
     }
 
@@ -79,11 +117,15 @@ export class EventsService {
     });
 
     const saved = await this.eventRepository.save(entity);
-    
+
     if (dto.noteId) {
-      await this.salesNoteRepository.update({ id: dto.noteId }, { eventId: saved.id });
+      await this.salesNoteRepository.update(
+        { id: dto.noteId },
+        { eventId: saved.id },
+      );
     }
-    
+
+    await this.followEvent(businessId, userId, saved);
     const reloaded = await this.getEntityOrFail(businessId, saved.id);
     this.notifications.agendaChanged(businessId, userId, null, reloaded);
     return this.toResponse(businessId, reloaded);
@@ -208,6 +250,7 @@ export class EventsService {
   ): Promise<BusinessEventResponseDto> {
     const entity = await this.getEntityOrFail(businessId, id);
     const before = snapshot(entity);
+    const noteBefore = entity.noteId;
 
     // Nombre y fecha no se pueden vaciar: un null se ignora
     if (dto.name != null) entity.name = dto.name.trim();
@@ -224,33 +267,47 @@ export class EventsService {
     if (dto.status != null) entity.status = dto.status;
     if (dto.guaranteeDocument !== undefined)
       entity.guaranteeDocument = dto.guaranteeDocument?.trim() ?? null;
-      
+
     if (dto.noteId !== undefined && dto.noteId !== entity.noteId) {
       const oldNoteId = entity.noteId;
       if (dto.noteId) {
-        const noteExists = await this.salesNoteRepository.existsBy({ id: dto.noteId, businessId });
+        const noteExists = await this.salesNoteRepository.existsBy({
+          id: dto.noteId,
+          businessId,
+        });
         if (!noteExists) {
-          throw new BadRequestException(`No se encontró la nota/cotización con id "${dto.noteId}".`);
+          throw new BadRequestException(
+            `No se encontró la nota/cotización con id "${dto.noteId}".`,
+          );
         }
       }
-      
+
       entity.noteId = dto.noteId ?? null;
-      
+
       // Actualizar la antigua nota para quitarle el evento (si existía)
       if (oldNoteId) {
-        await this.salesNoteRepository.update({ id: oldNoteId }, { eventId: null });
+        await this.salesNoteRepository.update(
+          { id: oldNoteId },
+          { eventId: null },
+        );
       }
-      
+
       // Actualizar la nueva nota para asignarle este evento
       if (dto.noteId) {
-        await this.salesNoteRepository.update({ id: dto.noteId }, { eventId: entity.id });
+        await this.salesNoteRepository.update(
+          { id: dto.noteId },
+          { eventId: entity.id },
+        );
       }
     }
-    
+
     if (dto.notes !== undefined) entity.notes = dto.notes?.trim() ?? null;
     if (dto.isActive != null) entity.isActive = dto.isActive;
 
     const saved = await this.eventRepository.save(entity);
+    if (saved.noteId !== noteBefore || saved.eventDate !== before.eventDate) {
+      await this.followEvent(businessId, userId, saved);
+    }
     this.notifications.agendaChanged(businessId, userId, before, saved);
     return this.toResponse(businessId, saved);
   }
@@ -310,7 +367,10 @@ export class EventsService {
     return new Map(rows.map((row) => [row.eventId, Number(row.total)]));
   }
 
-  private async getEntityOrFail(businessId: string, id: string): Promise<BusinessEvent> {
+  private async getEntityOrFail(
+    businessId: string,
+    id: string,
+  ): Promise<BusinessEvent> {
     const entity = await this.eventRepository.findOne({
       where: { id, businessId },
     });

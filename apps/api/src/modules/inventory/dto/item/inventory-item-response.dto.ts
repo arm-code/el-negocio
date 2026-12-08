@@ -64,6 +64,10 @@ export class InventoryItemResponseDto {
     description: 'Hay un mínimo y lo que hay en sus ubicaciones no lo supera.',
   })
   lowStock: boolean;
+  @ApiProperty({
+    description: 'Se vendió más de lo que había: hay que contar y corregir.',
+  })
+  needsCount: boolean;
   @ApiPropertyOptional() photoUrl: string | null;
   @ApiProperty({ type: StockDto }) stock: StockDto;
   @ApiProperty({ type: [StockByLocationDto] }) locations: StockByLocationDto[];
@@ -102,6 +106,7 @@ export class InventoryItemResponseDto {
     };
     const onHand = e.stockTotal - e.stockOut;
     dto.lowStock = e.minStock != null && onHand <= e.minStock;
+    dto.needsCount = e.needsCount ?? false;
     dto.locations = (e.stocks ?? [])
       .filter((s) => s.quantity > 0)
       .map((s) => ({

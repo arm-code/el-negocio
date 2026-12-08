@@ -169,3 +169,18 @@ export function dueLabel(dueDate: string | null, overdue: boolean): string | nul
   if (days === 1) return 'regresa mañana'
   return `regresa ${text}`
 }
+
+/** "sale hoy", "sale mañana", "sale sáb 14". Para lo que está por entregar. */
+export function outLabel(outDate: string | null): string {
+  if (!outDate) return 'por entregar'
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(outDate)
+  if (!m) return 'por entregar'
+  const date = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const days = Math.round((date.getTime() - today.getTime()) / 86_400_000)
+  if (days < 0) return 'debió salir ' + (Math.abs(days) <= 6 ? weekdayFmt : longFmt).format(date).replace(/\./g, '')
+  if (days === 0) return 'sale hoy'
+  if (days === 1) return 'sale mañana'
+  return `sale ${(days <= 6 ? weekdayFmt : longFmt).format(date).replace(/\./g, '')}`
+}

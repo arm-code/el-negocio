@@ -29,6 +29,7 @@ import {
   isAlertStatus,
   isCountedUnit,
   onHandOf,
+  outLabel,
 } from '@/lib/inventario/labels'
 import { cn } from '@/lib/utils'
 import type { InventoryItem, InventoryLoan } from '@/lib/inventario/types'
@@ -93,7 +94,7 @@ export default function ItemDetailSheet({
 
   const loansQuery = useQuery({
     queryKey: ['inventory', 'loans', 'item', item?.id],
-    queryFn: () => inventarioApi.getLoans({ itemId: item!.id, limit: 100 }),
+    queryFn: () => inventarioApi.getLoans({ itemId: item!.id, status: 'active', limit: 100 }),
     enabled: isOpen && item?.kind === 'return',
   })
   const historyQuery = useQuery({
@@ -162,6 +163,16 @@ export default function ItemDetailSheet({
             <p className="px-1 text-sm text-destructive">Conviene resurtir: avisas cuando quedan {q(item.minStock)}.</p>
           )}
           {reserved > 0 && <p className="px-1 text-sm text-muted-foreground">{q(reserved)} apartados.</p>}
+          {item.needsCount && (
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-amber-500/10 px-3 py-2">
+              <p className="text-sm text-amber-800 dark:text-amber-300">
+                Se vendió más de lo que había. Cuenta cuántos hay y corrígelo.
+              </p>
+              <Button variant="outline" className="h-10 shrink-0" onClick={() => onAction('adjust')}>
+                Corregir
+              </Button>
+            </div>
+          )}
         </section>
 
         {/* Qué hacer */}
@@ -197,6 +208,19 @@ export default function ItemDetailSheet({
               <ul className="divide-y overflow-hidden rounded-xl border">
                 {loans.map((loan) => {
                   const due = dueLabel(loan.dueDate, loan.overdue)
+                  if (!loan.delivered) {
+                    return (
+                      <li key={loan.id} className="flex min-h-14 items-center gap-3 px-4 py-2.5">
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[15px] font-medium">{loan.party}</span>
+                          <span className="block text-sm text-amber-700 dark:text-amber-400">
+                            {['Por entregar', outLabel(loan.outDate), loan.noteFolio].filter(Boolean).join(' · ')}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-[15px] font-medium tabular-nums">{q(loan.quantity)}</span>
+                      </li>
+                    )
+                  }
                   return (
                     <li key={loan.id}>
                       <Button
@@ -207,9 +231,9 @@ export default function ItemDetailSheet({
                       >
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[15px] font-medium">{loan.party}</span>
-                          {due && (
+                          {(due || loan.noteFolio) && (
                             <span className={cn('block text-sm', loan.overdue ? 'text-destructive' : 'text-muted-foreground')}>
-                              {due}
+                              {[due, loan.noteFolio].filter(Boolean).join(' · ')}
                             </span>
                           )}
                         </span>

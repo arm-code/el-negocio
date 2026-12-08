@@ -5,10 +5,15 @@ import { PaginationQueryDto } from '../../../../common/dto/pagination-query.dto'
 import { toBoolean } from '../item/query-inventory-items.dto';
 
 export class QueryInventoryLoansDto extends PaginationQueryDto {
-  @ApiPropertyOptional({ enum: ['open', 'closed', 'all'], default: 'open' })
+  @ApiPropertyOptional({
+    enum: ['open', 'pending', 'active', 'closed', 'all'],
+    default: 'open',
+    description:
+      'open: fuera. pending: por entregar. active: fuera o por entregar. closed: ya regresó.',
+  })
   @IsOptional()
-  @IsIn(['open', 'closed', 'all'])
-  status: 'open' | 'closed' | 'all' = 'open';
+  @IsIn(['open', 'pending', 'active', 'closed', 'all'])
+  status: 'open' | 'pending' | 'active' | 'closed' | 'all' = 'open';
 
   @ApiPropertyOptional({
     description: 'Solo los abiertos con fecha de regreso pasada.',
@@ -22,4 +27,11 @@ export class QueryInventoryLoansDto extends PaginationQueryDto {
   @IsOptional()
   @IsUUID()
   itemId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Solo las rentas de esta nota de venta.',
+  })
+  @IsOptional()
+  @IsUUID()
+  noteId?: string;
 }

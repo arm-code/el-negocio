@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useContext, type ReactNode } from 'react'
-import type { BusinessInfoStorage, NotesStorage } from './ports'
+import type { BusinessInfoStorage, ItemCatalog, NotesStorage } from './ports'
 
 export interface SalesNotesRoutes {
   /** A dónde lleva el enlace para salir de la herramienta. */
@@ -31,6 +31,8 @@ export interface SalesNotesConfig {
   business: BusinessInfoStorage
   routes: SalesNotesRoutes
   copy: SalesNotesCopy
+  /** Si viene, los conceptos se pueden escoger de este catálogo. */
+  catalog?: ItemCatalog
 }
 
 const SalesNotesContext = createContext<SalesNotesConfig | null>(null)

@@ -531,6 +531,25 @@ Todo empieza desde el artículo. Diseño completo en `docs/DISENO-INVENTARIO-FAS
 - Siguen: por surtir y llegada de varios artículos, modo conteo, aviso de vencidos en el
   celular; descontar desde las notas de venta; disponibilidad por fecha.
 
+### Fase 13 — Las notas mueven el inventario (solo `os`)
+
+Diseño en `docs/DISENO-INVENTARIO-FASE-4.md` (fase 4 del inventario).
+
+| Tema | Decisión |
+| --- | --- |
+| Agenda | No lleva artículos. El inventario se mueve solo con notas; el evento se liga a una nota |
+| Concepto | Se escoge del inventario (buscando o con la cámara) o queda libre. Al escogerlo se llena el precio |
+| Cotización | No toca el inventario. Al volverla nota se aplica |
+| Se vende o se acaba | Se descuenta al guardar. Si no alcanza, se guarda igual, queda en 0 y el artículo pide contar ("Por contar") |
+| Sale y regresa | Renta a nombre del cliente. Si sale hoy, sale al guardar; si sale otro día, queda "Por entregar" con el botón "Ya salieron". No deja rentar más de lo que hay |
+| Fechas de la renta | Propias de la nota; al ligarla a un evento toman la fecha del evento si aún no sale |
+| Editar, volver a cotización, borrar | Se aplica solo la diferencia; lo ya regresado no se puede quitar |
+| Paquete de notas | Recibe un catálogo opcional (`ItemCatalog`). El toolbox no lo da y su pantalla no cambia |
+
+- Migración `1755900000000`. Probada de ida y de regreso. Las notas viejas quedan con
+  conceptos libres.
+- Sigue: disponibilidad por fecha ("¿tengo 24 sillas libres el 14?").
+
 ## 7. Cuidados
 
 - Servidor de pruebas con CPU viejo: mantener `IMAGE_OPTIMIZATION=false`.

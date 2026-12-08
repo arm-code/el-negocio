@@ -6,7 +6,7 @@
 import { Suspense, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronRight, Loader2 } from 'lucide-react'
+import { ChevronRight, Clock, Loader2, PackageCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/admin/page-header'
 import { BackLink } from '@/components/ui/back-link'
@@ -20,7 +20,7 @@ import { ItemThumb } from '@/components/inventario/ItemThumb'
 import ItemActionSheet from '@/components/inventario/modals/ItemActionSheet'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { inventarioApi } from '@/lib/inventario/api'
-import { dueLabel, formatQuantity } from '@/lib/inventario/labels'
+import { dueLabel, formatQuantity, outLabel } from '@/lib/inventario/labels'
 import { cn } from '@/lib/utils'
 import type { InventoryItem, InventoryLoan } from '@/lib/inventario/types'
 
@@ -52,6 +52,33 @@ function groupByParty(loans: InventoryLoan[]): PartyGroup[] {
   return [...map.values()].sort((a, b) => Number(b.overdue) - Number(a.overdue))
 }
 
+interface NoteGroup {
+  key: string
+  noteId: string | null
+  title: string
+  loans: InventoryLoan[]
+}
+
+/** Lo que está por entregar, junto por nota (en el orden en que sale). */
+function groupByNote(loans: InventoryLoan[]): NoteGroup[] {
+  const map = new Map<string, NoteGroup>()
+  for (const loan of loans) {
+    const key = loan.noteId ?? loan.id
+    let group = map.get(key)
+    if (!group) {
+      group = {
+        key,
+        noteId: loan.noteId,
+        title: [loan.noteFolio, loan.party].filter(Boolean).join(' · '),
+        loans: [],
+      }
+      map.set(key, group)
+    }
+    group.loans.push(loan)
+  }
+  return [...map.values()]
+}
+
 function Fuera() {
   const params = useSearchParams()
   const queryClient = useQueryClient()
@@ -69,6 +96,12 @@ function Fuera() {
     initialPageParam: 1,
     getNextPageParam: (last) => (last.meta?.hasNextPage ? (last.meta.page ?? 1) + 1 : undefined),
   })
+  const pendingQuery = useQuery({
+    queryKey: ['inventory', 'loans', 'pending', search],
+    queryFn: () => inventarioApi.getLoans({ status: 'pending', search: search || undefined, limit: 100 }),
+    enabled: !onlyOverdue,
+  })
+  const pendingGroups = useMemo(() => groupByNote(pendingQuery.data?.items ?? []), [pendingQuery.data])
   const summaryQuery = useQuery({ queryKey: ['inventory', 'summary'], queryFn: () => inventarioApi.getSummary() })
   const locationsQuery = useQuery({ queryKey: ['inventory', 'locations'], queryFn: () => inventarioApi.getLocations() })
 
@@ -76,11 +109,23 @@ function Fuera() {
   const groups = useMemo(() => groupByParty(loans), [loans])
 
   const returnAll = useMutation({
-    mutationFn: (party: string) => inventarioApi.returnAllLoans(party),
+    mutationFn: (party: string) => inventarioApi.returnAllLoans({ party }),
     onSuccess: (_, party) => {
       queryClient.invalidateQueries({ queryKey: ['inventory'] })
       toast.success(`Listo: ${party} regresó todo`)
       setConfirmParty(null)
+    },
+    onError: (err: unknown) => {
+      const message = err instanceof Error && err.message ? err.message : 'Revisa tu conexión e intenta de nuevo.'
+      toast.error('No se pudo guardar', { description: message })
+    },
+  })
+
+  const deliver = useMutation({
+    mutationFn: (noteId: string) => inventarioApi.deliverNote(noteId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['inventory'] })
+      toast.success('Listo: ya salieron')
     },
     onError: (err: unknown) => {
       const message = err instanceof Error && err.message ? err.message : 'Revisa tu conexión e intenta de nuevo.'
@@ -110,7 +155,6 @@ function Fuera() {
         <BackLink href="/tools/inventario" label="Inventario" />
         <PageHeader title="Lo que está fuera" description="Lo que prestaste o rentaste, y quién lo tiene." />
       </div>
-
       <SearchInput value={searchTerm} onChange={setSearchTerm} placeholder="Buscar persona o artículo" />
 
       <div role="group" aria-label="Filtro" className="flex gap-2">
@@ -134,11 +178,45 @@ function Fuera() {
         </Button>
       </div>
 
+      {!onlyOverdue && pendingGroups.length > 0 && (
+        <section aria-labelledby="por-entregar" className="space-y-3">
+          <h2 id="por-entregar" className="flex items-center gap-2 px-1 text-base font-semibold">
+            <Clock className="size-4 text-amber-600" aria-hidden />
+            Por entregar
+          </h2>
+          {pendingGroups.map((group) => (
+            <Card key={group.key} className="gap-3 p-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="truncate text-[15px] font-medium">{group.title}</p>
+                <span className="shrink-0 text-sm text-muted-foreground">{outLabel(group.loans[0].outDate)}</span>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {group.loans.map((l) => `${formatQuantity(l.quantity, l.itemUnit)} ${l.itemName ?? ''}`.trim()).join(', ')}
+              </p>
+              {group.noteId && (
+                <Button
+                  className={cn(TOUCH, 'w-full')}
+                  disabled={deliver.isPending && deliver.variables === group.noteId}
+                  onClick={() => deliver.mutate(group.noteId!)}
+                >
+                  {deliver.isPending && deliver.variables === group.noteId ? (
+                    <Loader2 className="animate-spin" aria-hidden />
+                  ) : (
+                    <PackageCheck aria-hidden />
+                  )}
+                  Ya salieron
+                </Button>
+              )}
+            </Card>
+          ))}
+        </section>
+      )}
+
       {loansQuery.isLoading ? (
         <ListSkeleton rows={4} label="Cargando lo que está fuera" />
       ) : loansQuery.isError && loans.length === 0 ? (
         <InlineError message="No se pudo cargar lo que está fuera." onRetry={() => loansQuery.refetch()} />
-      ) : groups.length === 0 ? (
+      ) : groups.length === 0 && pendingGroups.length > 0 && !onlyOverdue ? null : groups.length === 0 ? (
         <EmptyState
           title={onlyOverdue ? 'Nada vencido' : search ? 'Nadie coincide con tu búsqueda' : 'Todo está en su lugar'}
           description={
@@ -178,6 +256,7 @@ function Fuera() {
                             <span className="block truncate text-sm text-muted-foreground">
                               {[
                                 group.loans.length > 1 ? dueLabel(loan.dueDate, loan.overdue) : null,
+                                loan.noteFolio,
                                 loan.locationName ? `de ${loan.locationName}` : null,
                                 loan.note,
                               ]

@@ -27,11 +27,14 @@ function toNote(note: SalesNote): Note {
       description: item.concept,
       quantity: Number(item.quantity),
       unitPrice: Number(item.unitPrice),
+      inventoryItemId: item.inventoryItemId ?? undefined,
     })),
     applyIva: note.applyIva,
     ivaRate: Number(note.ivaRate),
     notes: note.notes || undefined,
     status: note.status === 'quote' ? 'quote' : 'issued',
+    rentOutDate: note.rentOutDate ?? undefined,
+    rentReturnDate: note.rentReturnDate ?? undefined,
     createdAt: note.createdAt,
     updatedAt: note.updatedAt,
   }
@@ -53,7 +56,26 @@ function toPayload(input: NoteInput) {
       concept: item.description,
       quantity: item.quantity,
       unitPrice: item.unitPrice,
+      inventoryItemId: item.inventoryItemId ?? null,
     })),
+    // null borra las fechas si la nota ya no renta nada
+    rentOutDate: input.rentOutDate ?? null,
+    rentReturnDate: input.rentReturnDate ?? null,
+  }
+}
+
+/**
+ * Lo que el API rechaza con una explicación (p. ej. "Solo hay 6 pz en Bodega") se
+ * muestra tal cual; los demás errores, con el mensaje genérico de la micro-app.
+ */
+async function withUserMessage<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work()
+  } catch (error) {
+    if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
+      throw Object.assign(error, { userMessage: error.message })
+    }
+    throw error
   }
 }
 
@@ -88,17 +110,19 @@ export const apiNotesStorage: NotesStorage = {
   },
 
   async create(input) {
-    const { data } = await axiosInstance.post<SalesNote>(PATH, toPayload(input))
+    const { data } = await withUserMessage(() => axiosInstance.post<SalesNote>(PATH, toPayload(input)))
     return toNote(data)
   },
 
   async update(id, input) {
-    const { data } = await axiosInstance.patch<SalesNote>(notePath(id), toPayload(input))
+    const { data } = await withUserMessage(() =>
+      axiosInstance.patch<SalesNote>(notePath(id), toPayload(input))
+    )
     return toNote(data)
   },
 
   async remove(id) {
-    await axiosInstance.delete(notePath(id))
+    await withUserMessage(() => axiosInstance.delete(notePath(id)))
   },
 }
 
