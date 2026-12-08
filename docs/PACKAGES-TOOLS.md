@@ -587,6 +587,27 @@ Diseño en `docs/DISENO-INVENTARIO-FASE-3.md` (fase 3 del inventario). Sin migra
   y `POST inventory/counts`. El resumen trae `restock`.
 - El aviso usa el mismo control que los de la agenda (`inventory:<fecha>`), una vez al día.
 
+### Fase 16 — Ligar la nota de un evento sin fricción (solo `os`)
+
+El selector con todas las notas se volvió ruidoso. Decisiones de Alexis (2026-12-08): una
+nota se liga a un solo evento, y se puede crear la nota desde el evento.
+
+| Tema | Decisión |
+| --- | --- |
+| Sin nota | "Ligar nota" (buscador) y "Crear nota" (con los datos del evento) |
+| Buscador | Por folio, cliente o teléfono, en el servidor, de 20 en 20 |
+| Sugeridas | Hasta 5: mismo cliente o teléfono, renta a ±3 días del evento, o de los últimos 30 días |
+| Ya ligada a otro | Se ve apagada con "Ligada a …"; el API también lo rechaza |
+| Con nota | Tarjeta con folio, cliente, total y fechas de renta: Abrir, Cambiar, Quitar |
+| Crear nota | Empieza con cliente, teléfono, dirección y fecha del evento; queda ligada al guardar y vuelve al evento |
+
+- El buscador va dentro del detalle del evento, no en otra hoja: el detalle es una hoja del
+  paquete de la agenda y otra encima no deja escribir (cada una atrapa el foco).
+- API: `GET sales-notes/suggestions?eventId=`; el listado trae `eventName` y busca por
+  teléfono.
+- Paquetes: `NoteWizard` acepta `draft`, `onCreated` y `exitHref`; `AgendaHome` acepta
+  `openEventId` (`/tools/eventos?evento=<id>`).
+
 ## 7. Cuidados
 
 - Servidor de pruebas con CPU viejo: mantener `IMAGE_OPTIMIZATION=false`.
