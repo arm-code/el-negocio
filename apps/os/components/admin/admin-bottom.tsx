@@ -4,12 +4,14 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, type LucideIcon } from 'lucide-react'
+import { Menu, X, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
 import { isActive, navFor } from '@/lib/nav'
+import { Button } from '@/components/ui/button'
 import {
     Drawer,
+    DrawerClose,
     DrawerContent,
     DrawerDescription,
     DrawerHeader,
@@ -61,11 +63,23 @@ export function AdminBottomNav() {
                             </button>
                         </DrawerTrigger>
                         <DrawerContent className="flex flex-col border-t p-0">
-                            <DrawerHeader className="sr-only">
-                                <DrawerTitle>Menú principal</DrawerTitle>
-                                <DrawerDescription>Todas las herramientas de tu negocio</DrawerDescription>
+                            {/* Igual que las hojas de las micro apps: título y X para cerrar */}
+                            <DrawerHeader className="flex min-h-14 shrink-0 flex-row items-center gap-1 border-b py-2 pl-4 pr-2 text-left">
+                                <DrawerTitle className="min-w-0 flex-1 truncate text-base font-semibold">Menú</DrawerTitle>
+                                <DrawerDescription className="sr-only">Todas las herramientas de tu negocio</DrawerDescription>
+                                <DrawerClose asChild>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        className="size-11 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
+                                        aria-label="Cerrar"
+                                    >
+                                        <X className="size-5" aria-hidden />
+                                    </Button>
+                                </DrawerClose>
                             </DrawerHeader>
-                            <div className="flex-1 overflow-y-auto pb-6 pt-2">
+                            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6 pt-2">
                                 <AdminSidebarContent onNavigate={() => setMenuOpen(false)} />
                             </div>
                         </DrawerContent>
