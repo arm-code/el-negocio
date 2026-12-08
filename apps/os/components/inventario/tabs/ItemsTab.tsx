@@ -4,6 +4,7 @@
 import { useMemo, useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { ChevronRight, Loader2, Plus } from 'lucide-react'
+import { toast } from 'sonner'
 import { inventarioApi } from '@/lib/inventario/api'
 import { formatCurrency } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -14,10 +15,12 @@ import { MobileFab } from '@/components/ui/mobile-fab'
 import { SearchInput } from '@/components/ui/search-input'
 import { TOUCH } from '@/components/ui/detail'
 import { EmptyState, InlineError, ListSkeleton } from '@/components/ui/states'
-import { ItemTypeIcon } from '@/components/inventario/ItemTypeIcon'
+import { BarcodeScanner, ScanButton } from '@/components/inventario/BarcodeScanner'
+import { ItemThumb } from '@/components/inventario/ItemThumb'
 import ItemFormSheet from '@/components/inventario/modals/ItemFormSheet'
 import ItemDetailSheet from '@/components/inventario/modals/ItemDetailSheet'
-import { ITEM_STATUS_LABEL, isAlertStatus } from '@/lib/inventario/labels'
+import MovementFormSheet from '@/components/inventario/modals/MovementFormSheet'
+import { ITEM_STATUS_LABEL, formatQuantity, isAlertStatus, mainPrice } from '@/lib/inventario/labels'
 import type { InventoryItem } from '@/lib/inventario/types'
 
 const PAGE_SIZE = 30
@@ -30,10 +33,16 @@ function describeStock(item: InventoryItem): { text: string; alert: boolean } | 
   if (item.status !== 'available') {
     return { text: ITEM_STATUS_LABEL[item.status], alert: isAlertStatus(item.status) }
   }
-  const { total, available } = item.stock
-  if (total <= 0) return null
+  const { total, available, out } = item.stock
+  if (total <= 0) return item.minStock != null ? { text: 'Agotado', alert: true } : null
+  if (available === 0 && out > 0) return { text: `Todo fuera (${formatQuantity(out, item.unit)})`, alert: false }
   if (available === 0) return { text: 'Agotado', alert: true }
-  return { text: `${available} ${available === 1 ? 'disponible' : 'disponibles'}`, alert: false }
+  const text = item.lowStock
+    ? `Quedan ${formatQuantity(available, item.unit)}`
+    : out > 0
+      ? `${formatQuantity(available, item.unit)} · ${formatQuantity(out, item.unit)} fuera`
+      : formatQuantity(available, item.unit)
+  return { text, alert: item.lowStock }
 }
 
 /* ─── Componente ────────────────────────────────────────────────────────── */
@@ -45,6 +54,10 @@ export default function ItemsTab() {
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null)
   const [isDetailOpen, setIsDetailOpen] = useState(false)
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null)
+  const [scannerOpen, setScannerOpen] = useState(false)
+  const [isMoveOpen, setIsMoveOpen] = useState(false)
+  // Código leído que no existe: se ofrece darlo de alta con ese código
+  const [newSku, setNewSku] = useState<string | undefined>(undefined)
 
   const search = useDebouncedValue(searchTerm.trim(), 300)
   const searching = search.length > 0
@@ -77,9 +90,34 @@ export default function ItemsTab() {
 
   const totalItems = itemsQuery.data?.pages[0]?.meta?.totalItems ?? items.length
 
-  const openCreate = () => {
+  // Después de un movimiento la lista se vuelve a pedir: el detalle muestra lo más reciente
+  const shownItem = useMemo(
+    () => (selectedItem ? (items.find((i) => i.id === selectedItem.id) ?? selectedItem) : null),
+    [items, selectedItem]
+  )
+
+  const openCreate = (sku?: string) => {
     setEditingItem(null)
+    setNewSku(sku)
     setIsFormOpen(true)
+  }
+
+  // Con la cámara: si el artículo existe se abre; si no, se ofrece agregarlo
+  const findByCode = async (code: string) => {
+    setScannerOpen(false)
+    try {
+      const found = await inventarioApi.findByCode(code)
+      if (found) {
+        openDetails(found)
+        return
+      }
+      toast(`No tienes un artículo con el código ${code}`, {
+        action: { label: 'Agregarlo', onClick: () => openCreate(code) },
+      })
+    } catch (err) {
+      const message = err instanceof Error && err.message ? err.message : 'Revisa tu conexión e intenta de nuevo.'
+      toast.error('No se pudo buscar el código', { description: message })
+    }
   }
 
   const openDetails = (item: InventoryItem) => {
@@ -95,6 +133,7 @@ export default function ItemsTab() {
           onChange={setSearchTerm}
           placeholder="Buscar por nombre o código"
         />
+        <ScanButton onClick={() => setScannerOpen(true)} label="Buscar con la cámara" />
         <Button className={cn(TOUCH, 'hidden shrink-0 sm:inline-flex')} onClick={() => openCreate()}>
           <Plus aria-hidden />
           Nuevo artículo
@@ -112,7 +151,7 @@ export default function ItemsTab() {
           ) : (
             <EmptyState
               title="Aún no hay artículos"
-              description="Agrega lo que rentas o vendes para llevar el control de tus existencias."
+              description="Agrega lo que vendes, usas o prestas para saber cuánto tienes y dónde está."
               action={
                 <Button className={TOUCH} onClick={() => openCreate()}>
                   <Plus aria-hidden />
@@ -177,18 +216,34 @@ export default function ItemsTab() {
         item={editingItem}
         categories={categoriesQuery.data ?? []}
         locations={locationsQuery.data ?? []}
+        initialSku={newSku}
+      />
+
+      <BarcodeScanner
+        open={scannerOpen}
+        onOpenChange={setScannerOpen}
+        title="Buscar por código"
+        onDetected={findByCode}
       />
 
       <ItemDetailSheet
         isOpen={isDetailOpen}
         onClose={() => setIsDetailOpen(false)}
-        item={selectedItem}
+        item={shownItem}
         onEditClick={() => {
           setIsDetailOpen(false)
-          setEditingItem(selectedItem)
+          setEditingItem(shownItem)
+          setNewSku(undefined)
           setIsFormOpen(true)
         }}
+        onMoveClick={() => {
+          // Una hoja a la vez: al guardar se vuelve a la lista
+          setIsDetailOpen(false)
+          setIsMoveOpen(true)
+        }}
       />
+
+      <MovementFormSheet open={isMoveOpen} onOpenChange={setIsMoveOpen} item={shownItem} />
     </div>
   )
 }
@@ -197,6 +252,7 @@ export default function ItemsTab() {
 
 function ItemRow({ item, onSelect }: { item: InventoryItem; onSelect: (item: InventoryItem) => void }) {
   const stock = describeStock(item)
+  const price = mainPrice(item)
   const subtitle = [item.sku, item.categoryName].filter(Boolean).join(' · ')
 
   return (
@@ -210,9 +266,7 @@ function ItemRow({ item, onSelect }: { item: InventoryItem; onSelect: (item: Inv
           'outline-none focus-visible:bg-accent'
         )}
       >
-        <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted">
-          <ItemTypeIcon type={item.type} className="text-muted-foreground" />
-        </div>
+        <ItemThumb item={item} />
 
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-medium text-foreground">{item.name}</p>
@@ -220,9 +274,9 @@ function ItemRow({ item, onSelect }: { item: InventoryItem; onSelect: (item: Inv
         </div>
 
         <div className="flex shrink-0 flex-col items-end gap-0.5">
-          {item.rentPrice != null && (
+          {price && (
             <span className="text-[15px] font-medium tabular-nums text-foreground">
-              {formatCurrency(Number(item.rentPrice))}
+              {formatCurrency(price.amount)}
             </span>
           )}
           {stock && (

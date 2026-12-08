@@ -31,7 +31,6 @@ export async function proxy(req: NextRequest) {
     '/configuracion',
     '/equipo',
     '/avisos',
-    '/gestion-productos',
     '/tools',
   ];
 
@@ -55,7 +54,6 @@ export async function proxy(req: NextRequest) {
 export const config = {
   matcher: [
     '/dashboard/:path*',
-    '/gestion-productos/:path*',
     '/configuracion/:path*',
     '/tools/:path*',
     '/equipo/:path*',

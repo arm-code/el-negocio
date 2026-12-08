@@ -1,14 +1,27 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { InventoryItem } from '../../entities/inventory-item.entity';
 import { InventoryItemSerial } from '../../entities/inventory-item-serial.entity';
+import { InventoryItemKind } from '../../enums/inventory-item-kind.enum';
 import { InventoryItemStatus } from '../../enums/inventory-item-status.enum';
-import { InventoryItemType } from '../../enums/inventory-item-type.enum';
+import { InventoryUnit } from '../../enums/inventory-unit.enum';
 
 export class StockDto {
-  @ApiProperty() total: number;
-  @ApiProperty() available: number;
+  @ApiProperty({
+    description:
+      'Todo lo del negocio: en sus ubicaciones más lo que está fuera.',
+  })
+  total: number;
+  @ApiProperty({ description: 'En sus ubicaciones y sin apartar.' })
+  available: number;
   @ApiProperty() reserved: number;
-  @ApiProperty() rented: number;
+  @ApiProperty({ description: 'Rentado o prestado.' }) out: number;
+}
+
+export class StockByLocationDto {
+  @ApiPropertyOptional({ description: 'Nulo = sin ubicación.' }) locationId:
+    string | null;
+  @ApiPropertyOptional() locationName: string | null;
+  @ApiProperty() quantity: number;
 }
 
 export class InventoryItemSerialResponseDto {
@@ -29,48 +42,74 @@ export class InventoryItemSerialResponseDto {
   }
 }
 
+const money = (value: string | null): number | null =>
+  value != null ? Number(value) : null;
+
 export class InventoryItemResponseDto {
   @ApiProperty() id: string;
   @ApiProperty() name: string;
-  @ApiProperty() sku: string;
-  @ApiProperty({ enum: InventoryItemType }) type: InventoryItemType;
+  @ApiPropertyOptional() sku: string | null;
+  @ApiProperty({ enum: InventoryItemKind }) kind: InventoryItemKind;
+  @ApiProperty() hasSerials: boolean;
+  @ApiProperty({ enum: InventoryUnit }) unit: InventoryUnit;
   @ApiProperty({ enum: InventoryItemStatus }) status: InventoryItemStatus;
-  @ApiProperty() categoryId: string;
+  @ApiPropertyOptional() categoryId: string | null;
   @ApiPropertyOptional() categoryName: string | null;
-  @ApiPropertyOptional() locationId: string | null;
-  @ApiPropertyOptional() locationName: string | null;
-  @ApiPropertyOptional() rentPrice: number | null;
+  /** Solo para administradores; a los demás no se les envía. */
+  @ApiPropertyOptional() costPrice?: number | null;
   @ApiPropertyOptional() salePrice: number | null;
+  @ApiPropertyOptional() rentPrice: number | null;
+  @ApiPropertyOptional() minStock: number | null;
+  @ApiProperty({
+    description: 'Hay un mínimo y lo que hay en sus ubicaciones no lo supera.',
+  })
+  lowStock: boolean;
+  @ApiPropertyOptional() photoUrl: string | null;
   @ApiProperty({ type: StockDto }) stock: StockDto;
-  @ApiProperty() attributes: Record<string, unknown>;
+  @ApiProperty({ type: [StockByLocationDto] }) locations: StockByLocationDto[];
   @ApiProperty() isActive: boolean;
   @ApiProperty() createdAt: Date;
   @ApiProperty() updatedAt: Date;
 
-  /** Solo presente cuando `type === 'serialized'` y se llama el endpoint de detalle. */
+  /** Solo en el detalle de artículos con número de serie. */
   @ApiPropertyOptional({ type: [InventoryItemSerialResponseDto] })
   serials?: InventoryItemSerialResponseDto[];
 
-  static fromEntity(e: InventoryItem, includeSerials = false): InventoryItemResponseDto {
+  static fromEntity(
+    e: InventoryItem,
+    includeSerials = false,
+  ): InventoryItemResponseDto {
     const dto = new InventoryItemResponseDto();
     dto.id = e.id;
     dto.name = e.name;
     dto.sku = e.sku;
-    dto.type = e.type;
+    dto.kind = e.kind;
+    dto.hasSerials = e.hasSerials;
+    dto.unit = e.unit;
     dto.status = e.status;
     dto.categoryId = e.categoryId;
     dto.categoryName = e.category?.name ?? null;
-    dto.locationId = e.locationId;
-    dto.locationName = e.location?.name ?? null;
-    dto.rentPrice = e.rentPrice != null ? Number(e.rentPrice) : null;
-    dto.salePrice = e.salePrice != null ? Number(e.salePrice) : null;
+    dto.costPrice = money(e.costPrice);
+    dto.salePrice = money(e.salePrice);
+    dto.rentPrice = money(e.rentPrice);
+    dto.minStock = e.minStock;
+    dto.photoUrl = e.photoUrl;
     dto.stock = {
       total: e.stockTotal,
       available: e.stockAvailable,
       reserved: e.stockReserved,
-      rented: e.stockRented,
+      out: e.stockOut,
     };
-    dto.attributes = e.attributes ?? {};
+    const onHand = e.stockTotal - e.stockOut;
+    dto.lowStock = e.minStock != null && onHand <= e.minStock;
+    dto.locations = (e.stocks ?? [])
+      .filter((s) => s.quantity > 0)
+      .map((s) => ({
+        locationId: s.locationId,
+        locationName: s.location?.name ?? null,
+        quantity: s.quantity,
+      }))
+      .sort((a, b) => b.quantity - a.quantity);
     dto.isActive = e.isActive;
     dto.createdAt = e.createdAt;
     dto.updatedAt = e.updatedAt;

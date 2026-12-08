@@ -34,7 +34,9 @@ export class InventoryLocationsController {
 
   @Get()
   @ResponseMessage('Ubicaciones de inventario obtenidas exitosamente.')
-  @ApiOperation({ summary: 'Listar todas las ubicaciones activas del negocio.' })
+  @ApiOperation({
+    summary: 'Listar todas las ubicaciones activas del negocio.',
+  })
   findAll(@CurrentBusiness() businessId: string) {
     return this.service.findAll(businessId);
   }
@@ -64,7 +66,9 @@ export class InventoryLocationsController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ResponseMessage('Ubicación de inventario eliminada exitosamente.')
-  @ApiOperation({ summary: 'Eliminar (soft delete) una ubicación de inventario.' })
+  @ApiOperation({
+    summary: 'Eliminar (soft delete) una ubicación de inventario.',
+  })
   @ApiResponse({ status: 404, description: 'Ubicación no encontrada.' })
   remove(
     @CurrentBusiness() businessId: string,

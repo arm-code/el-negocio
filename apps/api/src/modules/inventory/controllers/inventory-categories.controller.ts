@@ -34,14 +34,18 @@ export class InventoryCategoriesController {
 
   @Get()
   @ResponseMessage('Categorías de inventario obtenidas exitosamente.')
-  @ApiOperation({ summary: 'Listar todas las categorías de inventario del negocio.' })
+  @ApiOperation({
+    summary: 'Listar todas las categorías de inventario del negocio.',
+  })
   findAll(@CurrentBusiness() businessId: string) {
     return this.service.findAll(businessId);
   }
 
   @Post()
   @ResponseMessage('Categoría de inventario creada exitosamente.')
-  @ApiOperation({ summary: 'Crear una nueva categoría de inventario con atributos dinámicos.' })
+  @ApiOperation({
+    summary: 'Crear una nueva categoría de inventario con atributos dinámicos.',
+  })
   create(
     @CurrentBusiness() businessId: string,
     @Body() dto: CreateInventoryCategoryDto,
@@ -51,7 +55,9 @@ export class InventoryCategoriesController {
 
   @Put(':id')
   @ResponseMessage('Categoría de inventario actualizada exitosamente.')
-  @ApiOperation({ summary: 'Actualizar nombre, color o atributos de una categoría.' })
+  @ApiOperation({
+    summary: 'Actualizar nombre, color o atributos de una categoría.',
+  })
   @ApiResponse({ status: 404, description: 'Categoría no encontrada.' })
   update(
     @CurrentBusiness() businessId: string,
@@ -65,10 +71,14 @@ export class InventoryCategoriesController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ResponseMessage('Categoría de inventario eliminada exitosamente.')
   @ApiOperation({
-    summary: 'Eliminar una categoría. Retorna 409 si tiene ítems activos asociados.',
+    summary:
+      'Eliminar una categoría. Retorna 409 si tiene ítems activos asociados.',
   })
   @ApiResponse({ status: 404, description: 'Categoría no encontrada.' })
-  @ApiResponse({ status: 409, description: 'La categoría tiene ítems activos asociados.' })
+  @ApiResponse({
+    status: 409,
+    description: 'La categoría tiene ítems activos asociados.',
+  })
   remove(
     @CurrentBusiness() businessId: string,
     @Param('id', ParseUUIDPipe) id: string,

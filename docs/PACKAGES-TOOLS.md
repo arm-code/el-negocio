@@ -489,6 +489,29 @@ los activa en cada dispositivo, en `/avisos`.
   antes de mandarlo, así sale una sola vez, también si se reinicia.
 - Migración `1755600000000`. El correo queda para una fase futura.
 
+### Fase 11 — Inventario para cualquier negocio (solo `os`)
+
+El inventario nació para rentar mobiliario; ahora sirve igual a una tienda, una ferretería o
+una escuela. Toma lo que la gente valora de Sortly (alta rápida, foto, aviso de pocas
+piezas), Loyverse (unidades, costo) y Booqable (lo que se renta sale y regresa).
+
+| Tema | Decisión |
+| --- | --- |
+| Tipo de artículo | La pregunta "¿Qué pasa con él?": se vende, se usa y se acaba, o sale y regresa. "Rentado" pasa a "Fuera" (rentado o prestado) |
+| Alta | Solo el nombre es obligatorio. Código, categoría, foto, costo y mínimo son opcionales |
+| Cantidades | Con unidad (piezas, kilos, litros, metros, cajas…). Piezas, cajas, paquetes y pares solo enteros; las demás, hasta 3 decimales |
+| Dónde está | Existencias por ubicación (`item_stock_inv`); el resumen del artículo se recalcula de ahí en cada movimiento |
+| Movimientos | Llegó, salió, cambió de lugar, conteo, se rentó o prestó, regresó. Lo apartado no se puede sacar |
+| Costo y ganancia | Solo administradores: el API no se los manda al empleado ni le acepta cambiarlos. Una entrada con costo actualiza el costo del artículo |
+| Código de barras | Con la cámara del celular (`@zxing/browser`, funciona también en iPhone); se puede escribir a mano |
+| Carga inicial | Desde Excel en Ajustes de inventario, solo administradores. Vista previa con los renglones por corregir; todo o nada, y lo repetido no se vuelve a cargar |
+| Se quitó | Campos extra por categoría, tipo de ubicación, "servicio" como artículo y las páginas viejas de `gestion-productos` |
+
+- Migración `1755700000000`: lo que tenía precio de renta (o estaba rentado) queda como
+  "sale y regresa"; las existencias pasan a su ubicación. Probada de ida y de regreso.
+- Fases que siguen: aviso de pocas piezas en el celular y pantalla de conteo; descontar
+  desde las notas de venta; disponibilidad por fecha con la Agenda.
+
 ## 7. Cuidados
 
 - Servidor de pruebas con CPU viejo: mantener `IMAGE_OPTIMIZATION=false`.

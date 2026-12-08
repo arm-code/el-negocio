@@ -1,17 +1,16 @@
 // Tipos del Módulo de Inventario — mapeados 1:1 con El Negocio API
 
-export type InventoryItemType = 'product' | 'serialized' | 'combo' | 'consumable' | 'service';
-export type InventoryItemStatus = 'available' | 'rented' | 'maintenance' | 'damaged' | 'lost' | 'retired';
-export type InventoryLocationType = 'warehouse' | 'room' | 'vehicle';
-export type InventoryMovementType = 'in' | 'out' | 'transfer' | 'adjustment';
-export type InventoryAttributeType = 'string' | 'number' | 'boolean' | 'date';
+/** Qué pasa con el artículo: se vende, se usa y se acaba, o sale y regresa. */
+export type InventoryItemKind = 'sell' | 'consume' | 'return';
+export type InventoryItemStatus = 'available' | 'out' | 'maintenance' | 'damaged' | 'lost' | 'retired';
+export type InventoryUnit = 'pz' | 'caja' | 'paq' | 'par' | 'kg' | 'g' | 'l' | 'ml' | 'm' | 'cm';
+export type InventoryMovementType = 'in' | 'out' | 'transfer' | 'adjustment' | 'checkout' | 'checkin';
 
 // ─── Ubicaciones ────────────────────────────────────────────────────────────
 
 export interface InventoryLocation {
   id: string;
   name: string;
-  type: InventoryLocationType;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -19,27 +18,16 @@ export interface InventoryLocation {
 
 export interface CreateInventoryLocationDto {
   name: string;
-  type: InventoryLocationType;
 }
 
-export interface UpdateInventoryLocationDto {
-  name?: string;
-  type?: InventoryLocationType;
-}
+export type UpdateInventoryLocationDto = Partial<CreateInventoryLocationDto>;
 
 // ─── Categorías ─────────────────────────────────────────────────────────────
-
-export interface CategoryAttribute {
-  name: string;
-  type: InventoryAttributeType;
-  required: boolean;
-}
 
 export interface InventoryCategory {
   id: string;
   name: string;
   color: string;
-  attributes: CategoryAttribute[];
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -48,22 +36,27 @@ export interface InventoryCategory {
 export interface CreateInventoryCategoryDto {
   name: string;
   color?: string;
-  attributes?: CategoryAttribute[];
 }
 
-export interface UpdateInventoryCategoryDto {
-  name?: string;
-  color?: string;
-  attributes?: CategoryAttribute[];
-}
+export type UpdateInventoryCategoryDto = Partial<CreateInventoryCategoryDto>;
 
-// ─── Ítems ───────────────────────────────────────────────────────────────────
+// ─── Artículos ───────────────────────────────────────────────────────────────
 
 export interface InventoryStock {
+  /** Todo lo del negocio: en sus ubicaciones más lo que está fuera. */
   total: number;
+  /** En sus ubicaciones y sin apartar. */
   available: number;
   reserved: number;
-  rented: number;
+  /** Rentado o prestado. */
+  out: number;
+}
+
+export interface InventoryStockByLocation {
+  /** Nulo = sin ubicación. */
+  locationId: string | null;
+  locationName: string | null;
+  quantity: number;
 }
 
 export interface InventorySerial {
@@ -77,55 +70,55 @@ export interface InventorySerial {
 export interface InventoryItem {
   id: string;
   name: string;
-  sku: string;
-  type: InventoryItemType;
+  sku: string | null;
+  kind: InventoryItemKind;
+  hasSerials: boolean;
+  unit: InventoryUnit;
   status: InventoryItemStatus;
-  categoryId: string;
-  categoryName: string;
-  locationId: string | null;
-  locationName: string | null;
-  rentPrice: number | null;
+  categoryId: string | null;
+  categoryName: string | null;
+  /** Solo llega a los administradores. */
+  costPrice?: number | null;
   salePrice: number | null;
+  rentPrice: number | null;
+  minStock: number | null;
+  lowStock: boolean;
+  photoUrl: string | null;
   stock: InventoryStock;
-  attributes: Record<string, string | number | boolean | null>;
+  locations: InventoryStockByLocation[];
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
-  serials?: InventorySerial[]; // Solo en detalle, cuando type === 'serialized'
+  serials?: InventorySerial[];
 }
 
 export interface CreateInventoryItemDto {
   name: string;
-  sku: string;
-  type: InventoryItemType;
-  categoryId: string;
+  sku?: string;
+  kind?: InventoryItemKind;
+  hasSerials?: boolean;
+  unit?: InventoryUnit;
+  categoryId?: string | null;
   status?: InventoryItemStatus;
+  costPrice?: number | null;
+  salePrice?: number | null;
+  rentPrice?: number | null;
+  minStock?: number | null;
   initialStock?: number;
-  locationId?: string;
-  rentPrice?: number;
-  salePrice?: number;
-  attributes?: Record<string, string | number | boolean | null>;
+  initialLocationId?: string;
 }
 
-export interface UpdateInventoryItemDto {
-  name?: string;
-  sku?: string;
-  type?: InventoryItemType;
-  categoryId?: string;
-  status?: InventoryItemStatus;
-  locationId?: string;
-  rentPrice?: number;
-  salePrice?: number;
-  attributes?: Record<string, string | number | boolean | null>;
-}
+export type UpdateInventoryItemDto = Partial<Omit<CreateInventoryItemDto, 'initialStock' | 'initialLocationId'>>;
 
 export interface InventoryItemsQueryParams {
   page?: number;
   limit?: number;
   search?: string;
+  /** Código exacto, como lo lee la cámara. */
+  sku?: string;
   categoryId?: string;
   status?: InventoryItemStatus;
-  type?: InventoryItemType;
+  kind?: InventoryItemKind;
   isActive?: boolean;
   sortBy?: string;
   sortOrder?: 'ASC' | 'DESC';
@@ -137,13 +130,16 @@ export interface InventoryMovement {
   id: string;
   itemId: string;
   itemName: string;
+  itemUnit: InventoryUnit | null;
   type: InventoryMovementType;
   quantity: number;
+  /** Solo llega a los administradores. */
+  unitCost?: number | null;
   originLocationId: string | null;
   originLocationName: string | null;
   destinationLocationId: string | null;
   destinationLocationName: string | null;
-  reason: string;
+  reason: string | null;
   snapshotStockBefore: InventoryStock;
   snapshotStockAfter: InventoryStock;
   createdAt: string;
@@ -153,9 +149,10 @@ export interface CreateInventoryMovementDto {
   itemId: string;
   type: InventoryMovementType;
   quantity: number;
+  unitCost?: number;
   originLocationId?: string;
   destinationLocationId?: string;
-  reason: string;
+  reason?: string;
 }
 
 export interface InventoryMovementsQueryParams {
@@ -165,6 +162,16 @@ export interface InventoryMovementsQueryParams {
   type?: InventoryMovementType;
   startDate?: string;
   endDate?: string;
+}
+
+// ─── Carga desde Excel ───────────────────────────────────────────────────────
+
+export interface InventoryImportPreview {
+  ready: number;
+  sample: { row: number; name: string; quantity: number; unit: InventoryUnit; kind: InventoryItemKind }[];
+  newCategories: string[];
+  newLocations: string[];
+  problems: { row: number; name: string; errors: string[] }[];
 }
 
 // ─── Paginación ──────────────────────────────────────────────────────────────

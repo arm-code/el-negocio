@@ -37,7 +37,6 @@ export class InventoryCategoriesService {
       ownerId: businessId,
       name: dto.name.trim(),
       color: dto.color ?? '#6b7280',
-      attributes: dto.attributes ?? [],
       isActive: true,
     });
     const saved = await this.categoryRepo.save(entity);
@@ -52,7 +51,6 @@ export class InventoryCategoriesService {
     const entity = await this.getEntityOrFail(businessId, id);
     if (dto.name !== undefined) entity.name = dto.name.trim();
     if (dto.color !== undefined) entity.color = dto.color;
-    if (dto.attributes !== undefined) entity.attributes = dto.attributes;
     const saved = await this.categoryRepo.save(entity);
     return InventoryCategoryResponseDto.fromEntity(saved);
   }

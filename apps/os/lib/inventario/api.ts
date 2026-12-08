@@ -14,7 +14,14 @@ import {
   CreateInventoryMovementDto,
   InventoryMovementsQueryParams,
   PaginatedInventoryResponse,
+  InventoryImportPreview,
 } from './types';
+
+const fileForm = (file: File) => {
+  const form = new FormData();
+  form.append('file', file);
+  return form;
+};
 
 const PREFIX = '/v1/inventory';
 
@@ -81,9 +88,49 @@ export const inventarioApi = {
     return res.data;
   },
 
+  /** Busca por código exacto, como lo lee la cámara. */
+  findByCode: async (code: string): Promise<InventoryItem | null> => {
+    const res = await axiosInstance.get<PaginatedInventoryResponse<InventoryItem>>(`${PREFIX}/items`, {
+      params: { sku: code, limit: 1 },
+    });
+    return res.data.items?.[0] ?? null;
+  },
+
+  uploadItemPhoto: async (id: string, file: File): Promise<InventoryItem> => {
+    const res = await axiosInstance.post<InventoryItem>(`${PREFIX}/items/${id}/photo`, fileForm(file), {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data;
+  },
+
+  deleteItemPhoto: async (id: string): Promise<InventoryItem> => {
+    const res = await axiosInstance.delete<InventoryItem>(`${PREFIX}/items/${id}/photo`);
+    return res.data;
+  },
+
   deleteItem: async (id: string): Promise<InventoryItem> => {
     // Soft delete — retorna el ítem con isActive: false
     const res = await axiosInstance.delete<InventoryItem>(`${PREFIX}/items/${id}`);
+    return res.data;
+  },
+
+  // ─── Carga inicial desde Excel (solo administradores) ───────────────────────
+  downloadImportTemplate: async (): Promise<Blob> => {
+    const res = await axiosInstance.get<Blob>(`${PREFIX}/import/template`, { responseType: 'blob' });
+    return res.data;
+  },
+
+  previewImport: async (file: File): Promise<InventoryImportPreview> => {
+    const res = await axiosInstance.post<InventoryImportPreview>(`${PREFIX}/import/preview`, fileForm(file), {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data;
+  },
+
+  commitImport: async (file: File): Promise<{ created: number }> => {
+    const res = await axiosInstance.post<{ created: number }>(`${PREFIX}/import`, fileForm(file), {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
     return res.data;
   },
 

@@ -1,6 +1,7 @@
 export enum InventoryItemStatus {
   AVAILABLE = 'available',
-  RENTED = 'rented',
+  /** Rentado o prestado: salió y debe regresar. */
+  OUT = 'out',
   MAINTENANCE = 'maintenance',
   DAMAGED = 'damaged',
   LOST = 'lost',
