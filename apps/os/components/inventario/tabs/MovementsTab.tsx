@@ -52,11 +52,10 @@ function subtitleOf(mov: InventoryMovement): string {
   if (mov.type === 'transfer' && (mov.originLocationName || mov.destinationLocationName)) {
     return `${label} · ${mov.originLocationName ?? '—'} → ${mov.destinationLocationName ?? '—'}`
   }
-  if (mov.type === 'adjustment') {
-    const place = mov.originLocationName ? `en ${mov.originLocationName}` : ''
-    return [label, place, reason].filter(Boolean).join(' · ')
-  }
-  return [label, reason].filter(Boolean).join(' · ')
+  // Lo que entra se ve en el lugar al que llegó; lo demás, en el lugar de donde salió
+  const placeName = mov.type === 'in' || mov.type === 'checkin' ? mov.destinationLocationName : mov.originLocationName
+  const place = placeName ? `en ${placeName}` : ''
+  return [label, place, reason].filter(Boolean).join(' · ')
 }
 
 /** Agrupa por día conservando el orden que manda la API. */

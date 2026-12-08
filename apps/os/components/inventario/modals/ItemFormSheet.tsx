@@ -182,7 +182,7 @@ export default function ItemFormSheet({
         unit: data.unit as InventoryUnit,
         sku: data.sku ?? '',
         categoryId: data.categoryId || null,
-        hasSerials: Boolean(data.hasSerials),
+        hasSerials: isCountedUnit(data.unit as InventoryUnit) && Boolean(data.hasSerials),
         salePrice: orNull(data.salePrice),
         rentPrice: data.kind === 'return' ? orNull(data.rentPrice) : null,
         minStock: orNull(data.minStock),
@@ -535,14 +535,17 @@ export default function ItemFormSheet({
                 {errors.minStock && <p className="text-sm text-destructive">{errors.minStock.message}</p>}
               </div>
 
-              <label htmlFor="item-serials" className="flex min-h-12 cursor-pointer items-center gap-3 text-base">
-                <Checkbox
-                  id="item-serials"
-                  checked={hasSerials === true}
-                  onCheckedChange={(checked) => setValue('hasSerials', checked === true)}
-                />
-                Cada pieza tiene número de serie
-              </label>
+              {/* Un kilo o un litro no lleva número de serie */}
+              {isCountedUnit(unit) && (
+                <label htmlFor="item-serials" className="flex min-h-12 cursor-pointer items-center gap-3 text-base">
+                  <Checkbox
+                    id="item-serials"
+                    checked={hasSerials === true}
+                    onCheckedChange={(checked) => setValue('hasSerials', checked === true)}
+                  />
+                  Cada pieza tiene número de serie
+                </label>
+              )}
 
               {isEditing && (
                 <section className="space-y-3">

@@ -45,9 +45,15 @@ export const isCountedUnit = (unit: InventoryUnit) => UNITS.find((u) => u.value 
 
 /** "12 pz", "1.5 kg". Sin ceros de más. */
 export function formatQuantity(quantity: number, unit: InventoryUnit | null | undefined): string {
-  const value = Number(quantity ?? 0).toLocaleString('es-MX', { maximumFractionDigits: 3 })
-  return unit ? `${value} ${unit}` : value
+  const amount = Number(quantity ?? 0)
+  const value = amount.toLocaleString('es-MX', { maximumFractionDigits: 3 })
+  if (!unit) return value
+  // Las abreviaturas (pz, kg, l) no cambian; las palabras completas sí: 1 caja, 5 cajas
+  const word = amount !== 1 ? WORD_PLURAL[unit] : undefined
+  return `${value} ${word ?? unit}`
 }
+
+const WORD_PLURAL: Partial<Record<InventoryUnit, string>> = { caja: 'cajas', par: 'pares' }
 
 /** Lo que hay en sus ubicaciones (sin contar lo que está fuera). */
 export const onHandOf = (item: InventoryItem) => item.stock.total - item.stock.out

@@ -12,6 +12,7 @@ import {
   ITEM_STATUS_LABEL,
   UNITS,
   formatQuantity,
+  isCountedUnit,
   isAlertStatus,
   onHandOf,
 } from '@/lib/inventario/labels'
@@ -134,7 +135,7 @@ export default function ItemDetailSheet({ isOpen, onClose, item, onEditClick, on
             <dl className="divide-y rounded-xl border">
               <Row label="Te cuesta">{cost}</Row>
               {margin != null && (
-                <Row label="Ganas por cada uno">
+                <Row label={isCountedUnit(item.unit) ? 'Ganas por cada uno' : `Ganas por cada ${item.unit}`}>
                   <span className={cn(margin < 0 && 'text-destructive')}>{formatCurrency(margin)}</span>
                 </Row>
               )}
