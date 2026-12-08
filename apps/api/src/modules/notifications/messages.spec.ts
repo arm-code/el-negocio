@@ -5,6 +5,7 @@ import {
   changeMessage,
   dailyMessage,
   dayText,
+  inventoryMessage,
   soonMessage,
   timeText,
 } from './messages';
@@ -148,5 +149,41 @@ describe('horarios', () => {
     expect(isSoon(40)).toBe(true);
     expect(isSoon(61)).toBe(false);
     expect(isSoon(0)).toBe(false);
+  });
+});
+
+describe('inventoryMessage', () => {
+  const none = { dueToday: [], overdue: [], toDeliver: 0, restock: 0 };
+
+  it('sin nada que atender no avisa', () => {
+    expect(inventoryMessage(none)).toBeNull();
+  });
+
+  it('lo vencido va primero y lleva a Fuera', () => {
+    const message = inventoryMessage({
+      ...none,
+      dueToday: ['Boda Pérez', 'XV Ana'],
+      overdue: [{ party: 'Juan', days: 3 }],
+      restock: 6,
+    })!;
+    expect(message.title).toBe('Inventario: 1 renta vencida');
+    expect(message.body).toBe(
+      '1 vencida: Juan (3 días) · Regresan hoy: Boda Pérez, XV Ana · 6 artículos por surtir',
+    );
+    expect(message.url).toBe('/tools/inventario/fuera');
+  });
+
+  it('si solo falta surtir, lleva a Por surtir', () => {
+    const message = inventoryMessage({ ...none, restock: 1 })!;
+    expect(message.title).toBe('Inventario: 1 artículo por surtir');
+    expect(message.url).toBe('/tools/inventario/surtir');
+  });
+
+  it('muchos nombres se resumen', () => {
+    const message = inventoryMessage({
+      ...none,
+      dueToday: ['A', 'B', 'C', 'D'],
+    })!;
+    expect(message.body).toBe('Regresan hoy: A, B y 2 más');
   });
 });
