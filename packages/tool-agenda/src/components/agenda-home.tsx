@@ -54,13 +54,15 @@ interface AgendaHomeProps {
   startNew?: boolean
   /** Secciones propias de la aplicación en el detalle de lo agendado. */
   renderExtra?: (event: AgendaEvent) => ReactNode
+  /** Abre de una vez el detalle de algo agendado, p. ej. al volver de crear su nota. */
+  openEventId?: string
 }
 
-export function AgendaHome({ headerAction, startNew, renderExtra }: AgendaHomeProps) {
+export function AgendaHome({ headerAction, startNew, renderExtra, openEventId }: AgendaHomeProps) {
   const { routes, copy } = useAgendaConfig()
   const [tab, setTab] = useState<Tab>('pending')
   const [query, setQuery] = useState('')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(openEventId ?? null)
   const [form, setForm] = useState<FormTarget | null>(startNew ? { new: true } : null)
   const [toDelete, setToDelete] = useState<AgendaEvent | null>(null)
 

@@ -1,3 +1,4 @@
+import type { SuggestReason } from '../note-suggestions';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { SalesNoteItem } from '../entities/sales-note-item.entity';
 import { SalesNote } from '../entities/sales-note.entity';
@@ -97,6 +98,18 @@ export class SalesNoteResponseDto {
   })
   rentReturnDate: string | null;
 
+  @ApiPropertyOptional({
+    description: 'Nombre de lo agendado a lo que está ligada, si se pidió.',
+    nullable: true,
+  })
+  eventName?: string | null;
+
+  @ApiPropertyOptional({
+    enum: ['client', 'dates', 'recent'],
+    description: 'Solo en sugerencias: por qué se sugiere.',
+  })
+  reason?: SuggestReason;
+
   @ApiProperty({ type: [SalesNoteItemResponseDto] })
   items: SalesNoteItemResponseDto[];
 
@@ -124,6 +137,7 @@ export class SalesNoteResponseDto {
     dto.ivaAmount = Number(entity.ivaAmount ?? 0);
     dto.total = Number(entity.total ?? 0);
     dto.eventId = entity.eventId;
+    if (entity.event !== undefined) dto.eventName = entity.event?.name ?? null;
     dto.notes = entity.notes;
     dto.isActive = entity.isActive;
     dto.rentOutDate = entity.rentOutDate ?? null;

@@ -86,17 +86,7 @@ export class EventsService {
     userId: string,
     dto: CreateBusinessEventDto,
   ): Promise<BusinessEventResponseDto> {
-    if (dto.noteId) {
-      const noteExists = await this.salesNoteRepository.existsBy({
-        id: dto.noteId,
-        businessId,
-      });
-      if (!noteExists) {
-        throw new BadRequestException(
-          `No se encontró la nota/cotización con id "${dto.noteId}".`,
-        );
-      }
-    }
+    if (dto.noteId) await this.noteFreeOrFail(businessId, dto.noteId, null);
 
     const entity = this.eventRepository.create({
       businessId,
@@ -129,6 +119,28 @@ export class EventsService {
     const reloaded = await this.getEntityOrFail(businessId, saved.id);
     this.notifications.agendaChanged(businessId, userId, null, reloaded);
     return this.toResponse(businessId, reloaded);
+  }
+
+  /** Una nota se liga a un solo evento: si ya está en otro, hay que quitarla de ahí. */
+  private async noteFreeOrFail(
+    businessId: string,
+    noteId: string,
+    eventId: string | null,
+  ): Promise<void> {
+    const note = await this.salesNoteRepository.findOne({
+      where: { id: noteId, businessId },
+      relations: ['event'],
+    });
+    if (!note) {
+      throw new BadRequestException(
+        `No se encontró la nota/cotización con id "${noteId}".`,
+      );
+    }
+    if (note.eventId && note.eventId !== eventId) {
+      throw new BadRequestException(
+        `Esa nota ya está ligada a "${note.event?.name ?? 'otro evento'}". Quítala de ahí primero.`,
+      );
+    }
   }
 
   async findAll(
@@ -271,15 +283,7 @@ export class EventsService {
     if (dto.noteId !== undefined && dto.noteId !== entity.noteId) {
       const oldNoteId = entity.noteId;
       if (dto.noteId) {
-        const noteExists = await this.salesNoteRepository.existsBy({
-          id: dto.noteId,
-          businessId,
-        });
-        if (!noteExists) {
-          throw new BadRequestException(
-            `No se encontró la nota/cotización con id "${dto.noteId}".`,
-          );
-        }
+        await this.noteFreeOrFail(businessId, dto.noteId, entity.id);
       }
 
       entity.noteId = dto.noteId ?? null;
