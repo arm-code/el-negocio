@@ -515,18 +515,20 @@ export function NoteWizard({ initialNote, draft, onCreated, exitHref }: NoteWiza
                         )
                       })()}
 
-                      <div className="flex justify-end pt-2">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          className="h-11 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                          onClick={() => removeItem(item.id)}
-                          disabled={items.length === 1}
-                        >
-                          <Trash2 aria-hidden="true" />
-                          Eliminar este concepto
-                        </Button>
-                      </div>
+                      {/* Con uno solo no hay qué quitar: la nota lleva al menos un concepto */}
+                      {items.length > 1 && (
+                        <div className="flex justify-end pt-2">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            className="h-11 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                            onClick={() => removeItem(item.id)}
+                          >
+                            <Trash2 aria-hidden="true" />
+                            Eliminar este concepto
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   </AccordionContent>
                 </AccordionItem>
