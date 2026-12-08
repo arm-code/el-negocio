@@ -14,6 +14,11 @@ export class QueryInventoryMovementsDto extends PaginationQueryDto {
   @IsEnum(InventoryMovementType)
   type?: InventoryMovementType;
 
+  @ApiPropertyOptional({ description: 'Solo lo que registró esta persona.' })
+  @IsOptional()
+  @IsUUID()
+  userId?: string;
+
   @ApiPropertyOptional({
     example: '2026-01-01',
     description: 'Filtro de fecha inicio (ISO 8601).',
@@ -24,7 +29,8 @@ export class QueryInventoryMovementsDto extends PaginationQueryDto {
 
   @ApiPropertyOptional({
     example: '2026-12-31',
-    description: 'Filtro de fecha fin (ISO 8601).',
+    description:
+      'Filtro de fecha fin (ISO 8601). Una fecha sola incluye el día completo; con hora, hasta esa hora.',
   })
   @IsOptional()
   @IsDateString()

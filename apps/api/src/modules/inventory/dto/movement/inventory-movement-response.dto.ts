@@ -28,6 +28,14 @@ export class InventoryMovementResponseDto {
   @ApiPropertyOptional() destinationLocationId: string | null;
   @ApiPropertyOptional() destinationLocationName: string | null;
   @ApiPropertyOptional() reason: string | null;
+  @ApiPropertyOptional({ description: 'Quién lo registró.' })
+  createdByName: string | null;
+  @ApiPropertyOptional({
+    description: 'Préstamo del que sale o al que regresa.',
+  })
+  loanId: string | null;
+  @ApiPropertyOptional({ description: 'A quién se prestó o rentó.' })
+  party: string | null;
   @ApiProperty() snapshotStockBefore: StockSnapshot;
   @ApiProperty() snapshotStockAfter: StockSnapshot;
   @ApiProperty() createdAt: Date;
@@ -46,6 +54,11 @@ export class InventoryMovementResponseDto {
     dto.destinationLocationId = e.destinationLocationId;
     dto.destinationLocationName = e.destinationLocation?.name ?? null;
     dto.reason = e.reason;
+    dto.createdByName = e.owner
+      ? e.owner.name?.trim() || e.owner.email.split('@')[0]
+      : null;
+    dto.loanId = e.loanId ?? null;
+    dto.party = e.loan?.party ?? null;
     dto.snapshotStockBefore = normalizeSnapshot(e.snapshotStockBefore);
     dto.snapshotStockAfter = normalizeSnapshot(e.snapshotStockAfter);
     dto.createdAt = e.createdAt;

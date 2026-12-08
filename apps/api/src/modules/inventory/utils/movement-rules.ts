@@ -37,6 +37,7 @@ export const MOVEMENT_PLACES: Record<
   [InventoryMovementType.ADJUSTMENT]: { origin: true, destination: false },
   [InventoryMovementType.CHECKOUT]: { origin: true, destination: false },
   [InventoryMovementType.CHECKIN]: { origin: false, destination: true },
+  [InventoryMovementType.LOST]: { origin: false, destination: false },
 };
 
 const amount = (n: number, unit: string) => `${roundQuantity(n)} ${unit}`;
@@ -111,5 +112,13 @@ export function applyMovement(
         destination: roundQuantity(state.destination + q),
         out: roundQuantity(state.out - q),
       };
+
+    case InventoryMovementType.LOST:
+      if (state.out < q) {
+        throw new MovementRuleError(
+          `Solo hay ${amount(state.out, state.unit)} fuera.`,
+        );
+      }
+      return { out: roundQuantity(state.out - q) };
   }
 }
