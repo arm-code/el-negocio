@@ -3,6 +3,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from '../auth/entities/user.entity';
 import { BusinessUser } from '../businesses/entities/business-user.entity';
 import { BusinessEvent } from '../events/entities/business-event.entity';
+import { InventoryItem } from '../inventory/entities/inventory-item.entity';
+import { InventoryLoan } from '../inventory/entities/inventory-loan.entity';
 import { PushKeys } from './entities/push-keys.entity';
 import { PushSubscription } from './entities/push-subscription.entity';
 import { SentReminder } from './entities/sent-reminder.entity';
@@ -20,6 +22,8 @@ import { RemindersService } from './reminders.service';
       BusinessUser,
       BusinessEvent,
       User,
+      InventoryLoan,
+      InventoryItem,
     ]),
   ],
   controllers: [NotificationsController],

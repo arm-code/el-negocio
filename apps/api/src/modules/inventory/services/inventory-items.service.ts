@@ -23,6 +23,7 @@ import { InventoryMovementType } from '../enums/inventory-movement-type.enum';
 import { InventoryUnit } from '../enums/inventory-unit.enum';
 import { businessToday } from '../utils/business-today';
 import { fitsUnit } from '../utils/quantity';
+import { RESTOCK_SQL } from '../utils/stock-take';
 import {
   InventoryMovementsService,
   MovementOptions,
@@ -47,6 +48,8 @@ export interface InventorySummary {
   pending: number;
   /** Se vendió más de lo que había: hay que contar. */
   review: number;
+  /** Lo que hay que comprar (Por surtir). */
+  restock: number;
   /** Lo que vale el inventario a costo; solo administradores. */
   value?: number;
 }
@@ -79,6 +82,7 @@ export class InventoryItemsService {
       .addSelect(`COUNT(*) FILTER (WHERE ${LOW_STOCK})`, 'low')
       .addSelect(`COUNT(*) FILTER (WHERE ${EMPTY_STOCK})`, 'empty')
       .addSelect('COUNT(*) FILTER (WHERE item.needsCount = true)', 'review')
+      .addSelect(`COUNT(*) FILTER (WHERE ${RESTOCK_SQL})`, 'restock')
       .addSelect(
         `COUNT(*) FILTER (WHERE item.kind = :returnKind)`,
         'returnItems',
@@ -117,6 +121,7 @@ export class InventoryItemsService {
       overdue: Number(loans?.overdue ?? 0),
       pending,
       review: Number(items?.review ?? 0),
+      restock: Number(items?.restock ?? 0),
     };
     if (options.canSeeCost) {
       summary.value = Math.round(Number(items?.value ?? 0) * 100) / 100;

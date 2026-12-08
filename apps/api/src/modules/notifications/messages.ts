@@ -164,3 +164,62 @@ export function soonMessage(
     tag: `event-${event.id}`,
   };
 }
+
+/** Lo que se necesita del inventario para el aviso de la mañana. */
+export interface InventoryMorning {
+  /** A nombre de quién están las rentas que regresan hoy. */
+  dueToday: string[];
+  /** Las que ya pasaron su fecha, con cuántos días lleva la más atrasada de cada quien. */
+  overdue: { party: string; days: number }[];
+  /** Rentas apartadas que salen hoy (o ya debían salir) y no se han entregado. */
+  toDeliver: number;
+  /** Artículos por surtir. */
+  restock: number;
+}
+
+const INVENTORY_URL = '/tools/inventario';
+
+const names = (list: string[], max = 2) =>
+  list.length > max
+    ? `${list.slice(0, max).join(', ')} y ${list.length - max} más`
+    : list.join(', ');
+
+/** Resumen de inventario de la mañana; `null` si no hay nada que atender. */
+export function inventoryMessage(
+  morning: InventoryMorning,
+): PushMessage | null {
+  const { dueToday, overdue, toDeliver, restock } = morning;
+  if (!dueToday.length && !overdue.length && !toDeliver && !restock) {
+    return null;
+  }
+  const parts = [
+    overdue.length
+      ? `${overdue.length === 1 ? '1 vencida' : `${overdue.length} vencidas`}: ${names(
+          overdue.map(
+            (o) => `${o.party} (${o.days} ${o.days === 1 ? 'día' : 'días'})`,
+          ),
+        )}`
+      : null,
+    dueToday.length ? `Regresan hoy: ${names(dueToday)}` : null,
+    toDeliver ? `${toDeliver} por entregar` : null,
+    restock
+      ? `${restock} ${restock === 1 ? 'artículo' : 'artículos'} por surtir`
+      : null,
+  ].filter(Boolean);
+
+  // Lo más urgente decide a dónde lleva
+  const outside = overdue.length || dueToday.length || toDeliver;
+  const title = overdue.length
+    ? `Inventario: ${overdue.length === 1 ? '1 renta vencida' : `${overdue.length} rentas vencidas`}`
+    : dueToday.length
+      ? `Inventario: hoy regresan ${dueToday.length === 1 ? '1 renta' : `${dueToday.length} rentas`}`
+      : toDeliver
+        ? `Inventario: ${toDeliver === 1 ? '1 renta' : `${toDeliver} rentas`} por entregar`
+        : `Inventario: ${restock === 1 ? '1 artículo' : `${restock} artículos`} por surtir`;
+  return {
+    title: cut(title, MAX_TITLE),
+    body: cut(parts.join(' · '), MAX_BODY),
+    url: outside ? `${INVENTORY_URL}/fuera` : `${INVENTORY_URL}/surtir`,
+    tag: 'inventory-daily',
+  };
+}

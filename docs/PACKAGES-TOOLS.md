@@ -569,6 +569,24 @@ calcula de las rentas que ya existen.
   `GET inventory/availability/note/:noteId`.
 - Paquete de notas: ranura opcional `RentalAvailability` en el catálogo.
 
+### Fase 15 — Surtir, contar y avisar (solo `os`)
+
+Diseño en `docs/DISENO-INVENTARIO-FASE-3.md` (fase 3 del inventario). Sin migración.
+
+| Tema | Decisión |
+| --- | --- |
+| Por surtir | Lista que se arma sola: lo que llegó a su aviso o se acabó. Sugiere llegar al doble del aviso; se cambia o se quita. Se comparte por WhatsApp |
+| Lo que se renta | Pide surtir solo si todo lo que se tiene (incluido lo de fuera) llega al aviso |
+| Llegó mercancía | Varios artículos de una vez, buscando o con la cámara; entran todos o ninguno |
+| Conteo | Todo, una categoría, un lugar o "Por contar". Al final solo lo que no cuadra. Lo no contado no se toca |
+| Venta durante el conteo | Se corrige solo la diferencia encontrada, no se pisa la venta |
+| A medias | Por surtir, Llegó mercancía y el conteo se guardan en el celular hasta terminar |
+| Aviso de la mañana | A todo el equipo, sin dinero: vencidas, regresan hoy, por entregar y por surtir |
+
+- API: `GET inventory/restock`, `POST inventory/restock/receive`, `GET inventory/counts/sheet`
+  y `POST inventory/counts`. El resumen trae `restock`.
+- El aviso usa el mismo control que los de la agenda (`inventory:<fecha>`), una vez al día.
+
 ## 7. Cuidados
 
 - Servidor de pruebas con CPU viejo: mantener `IMAGE_OPTIMIZATION=false`.

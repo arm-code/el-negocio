@@ -6,7 +6,8 @@
 import { Suspense, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Settings2 } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { ClipboardCheck, PackagePlus, Settings2, ShoppingCart } from 'lucide-react'
 import { PageHeader } from '@/components/admin/page-header'
 import { Button } from '@/components/ui/button'
 import {
@@ -19,6 +20,8 @@ import {
 import { ListSkeleton } from '@/components/ui/states'
 import { useAuth } from '@/lib/auth'
 import ItemsTab from '@/components/inventario/tabs/ItemsTab'
+import { inventarioApi } from '@/lib/inventario/api'
+import { cn } from '@/lib/utils'
 
 const PATH = '/tools/inventario'
 
@@ -42,6 +45,7 @@ function Inventario() {
         className="flex-row items-start justify-between"
         action={<SettingsMenu />}
       />
+      <ShortcutRow />
       <ItemsTab openItemId={openItemId} />
     </div>
   )
@@ -52,6 +56,34 @@ export default function InventarioPage() {
     <Suspense fallback={<ListSkeleton label="Cargando inventario" />}>
       <Inventario />
     </Suspense>
+  )
+}
+
+/** Lo que se hace cada semana: comprar, meter la compra y contar. */
+function ShortcutRow() {
+  const summary = useQuery({ queryKey: ['inventory', 'summary'], queryFn: inventarioApi.getSummary })
+  const restock = summary.data?.restock ?? 0
+  const links = [
+    { href: '/tools/inventario/surtir', label: 'Por surtir', icon: ShoppingCart, count: restock },
+    { href: '/tools/inventario/llego', label: 'Llegó mercancía', icon: PackagePlus },
+    { href: '/tools/inventario/contar', label: 'Contar', icon: ClipboardCheck },
+  ]
+  return (
+    <nav aria-label="Atajos del inventario" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:px-0">
+      {links.map(({ href, label, icon: Icon, count }) => (
+        <Button key={href} asChild variant="outline" className="h-11 shrink-0 rounded-full px-4 text-[15px]">
+          <Link href={href}>
+            <Icon className="size-4" aria-hidden />
+            {label}
+            {count ? (
+              <span className={cn('rounded-full bg-amber-500/15 px-2 text-sm tabular-nums text-amber-700 dark:text-amber-400')}>
+                {count}
+              </span>
+            ) : null}
+          </Link>
+        </Button>
+      ))}
+    </nav>
   )
 }
 

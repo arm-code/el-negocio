@@ -8,6 +8,7 @@ import { InventoryItemsController } from './controllers/inventory-items.controll
 import { InventoryLoansController } from './controllers/inventory-loans.controller';
 import { InventoryLocationsController } from './controllers/inventory-locations.controller';
 import { InventoryMovementsController } from './controllers/inventory-movements.controller';
+import { InventoryStockTakeController } from './controllers/inventory-stock-take.controller';
 import { InventorySummaryController } from './controllers/inventory-summary.controller';
 import { InventoryCategory } from './entities/inventory-category.entity';
 import { InventoryItem } from './entities/inventory-item.entity';
@@ -23,6 +24,7 @@ import { InventoryItemsService } from './services/inventory-items.service';
 import { InventoryLoansService } from './services/inventory-loans.service';
 import { InventoryLocationsService } from './services/inventory-locations.service';
 import { InventoryMovementsService } from './services/inventory-movements.service';
+import { InventoryStockTakeService } from './services/inventory-stock-take.service';
 import { NoteInventoryService } from './services/note-inventory.service';
 
 @Module({
@@ -46,6 +48,7 @@ import { NoteInventoryService } from './services/note-inventory.service';
     InventorySummaryController,
     InventoryAvailabilityController,
     InventoryImportController,
+    InventoryStockTakeController,
   ],
   providers: [
     InventoryCategoriesService,
@@ -56,6 +59,7 @@ import { NoteInventoryService } from './services/note-inventory.service';
     InventoryImportService,
     NoteInventoryService,
     InventoryAvailabilityService,
+    InventoryStockTakeService,
     StorageService,
   ],
   exports: [InventoryItemsService, NoteInventoryService],
