@@ -3,6 +3,7 @@
 
 export { NotesHistory } from './components/notes-history'
 export { NoteWizard } from './components/note-wizard'
+export type { NoteDraft } from './components/note-wizard'
 export { EditNote } from './components/edit-note'
 export { SalesNotesProvider } from './provider'
 export type { SalesNotesConfig, SalesNotesRoutes, SalesNotesCopy } from './provider'

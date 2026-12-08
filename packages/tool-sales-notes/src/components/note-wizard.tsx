@@ -70,13 +70,26 @@ const OPTION_CARD =
 
 const STEP_ENTER = 'animate-in fade-in slide-in-from-right-4 duration-300 motion-reduce:animate-none'
 
+/** Datos con que empieza una nota nueva, p. ej. tomados de algo agendado. */
+export interface NoteDraft {
+  customer?: { name?: string; phone?: string; address?: string }
+  rentOutDate?: string
+  rentReturnDate?: string
+}
+
 interface NoteWizardProps {
   /** Si viene, el asistente edita esa nota; si no, crea una nueva. */
   initialNote?: Note
+  /** Para una nota nueva: con qué datos empieza. */
+  draft?: NoteDraft
+  /** Después de crear la nota (no al editar). Si falla, la nota ya quedó guardada. */
+  onCreated?: (note: Note) => Promise<void> | void
+  /** A dónde volver al terminar o cancelar. Si falta, a la lista de notas. */
+  exitHref?: string
 }
 
 /** Asistente de 3 pasos para crear o editar una nota de venta / cotización. */
-export function NoteWizard({ initialNote }: NoteWizardProps) {
+export function NoteWizard({ initialNote, draft, onCreated, exitHref }: NoteWizardProps) {
   const router = useRouter()
   const { routes, copy, catalog } = useSalesNotesConfig()
   const isEditing = Boolean(initialNote)
@@ -86,9 +99,11 @@ export function NoteWizard({ initialNote }: NoteWizardProps) {
 
   const [step, setStep] = useState<Step>(1)
 
-  const [customerName, setCustomerName] = useState(initialNote?.customer.name ?? '')
-  const [customerPhone, setCustomerPhone] = useState(initialNote?.customer.phone ?? '')
-  const [customerAddress, setCustomerAddress] = useState(initialNote?.customer.address ?? '')
+  const [customerName, setCustomerName] = useState(initialNote?.customer.name ?? draft?.customer?.name ?? '')
+  const [customerPhone, setCustomerPhone] = useState(initialNote?.customer.phone ?? draft?.customer?.phone ?? '')
+  const [customerAddress, setCustomerAddress] = useState(
+    initialNote?.customer.address ?? draft?.customer?.address ?? ''
+  )
 
   const [items, setItems] = useState<NoteItem[]>(() =>
     initialNote?.items.length ? initialNote.items : [emptyItem()]
@@ -100,8 +115,8 @@ export function NoteWizard({ initialNote }: NoteWizardProps) {
   const [status, setStatus] = useState<NoteStatus>(initialNote?.status ?? 'quote')
 
   // Lo que se renta: cuándo sale y cuándo regresa
-  const [rentOutDate, setRentOutDate] = useState(initialNote?.rentOutDate ?? localToday())
-  const [rentReturnDate, setRentReturnDate] = useState(initialNote?.rentReturnDate ?? '')
+  const [rentOutDate, setRentOutDate] = useState(initialNote?.rentOutDate ?? draft?.rentOutDate ?? localToday())
+  const [rentReturnDate, setRentReturnDate] = useState(initialNote?.rentReturnDate ?? draft?.rentReturnDate ?? '')
 
   // Los artículos del catálogo ya ligados (al editar se leen; al escoger se agregan)
   const [picked, setPicked] = useState<Record<string, CatalogItem>>({})
@@ -140,9 +155,11 @@ export function NoteWizard({ initialNote }: NoteWizardProps) {
   const [initialSnapshot] = useState(snapshot)
   const isDirty = snapshot !== initialSnapshot
 
+  const exitTo = exitHref ?? routes.list
+
   function requestExit() {
     if (isDirty && !savedNote) setConfirmExit(true)
-    else router.push(routes.list)
+    else router.push(exitTo)
   }
 
   function handleNextStep1() {
@@ -220,7 +237,14 @@ export function NoteWizard({ initialNote }: NoteWizardProps) {
         rentReturnDate: hasRental ? rentReturnDate || undefined : undefined,
       },
       {
-        onSuccess: (note) => {
+        onSuccess: async (note) => {
+          if (!isEditing && onCreated) {
+            try {
+              await onCreated(note)
+            } catch (error) {
+              toast.error(userMessageOf(error) ?? 'La nota se guardó, pero no se pudo terminar lo demás.')
+            }
+          }
           toast.success(isEditing ? 'Cambios guardados' : 'Nota guardada')
           setSavedNote(note)
         },
@@ -643,7 +667,7 @@ export function NoteWizard({ initialNote }: NoteWizardProps) {
       {/* Visor post-guardado */}
       <AppBottomSheet
         open={savedNote !== null}
-        onOpenChange={(o) => !o && router.push(routes.list)}
+        onOpenChange={(o) => !o && router.push(exitTo)}
         title={savedNote ? `${kindLabel(savedNote.status)} ${savedNote.folio}` : ''}
         footer={
           savedNote && (
@@ -671,7 +695,7 @@ export function NoteWizard({ initialNote }: NoteWizardProps) {
         title="¿Salir sin guardar?"
         description="Los datos que capturaste se perderán."
         confirmText="Sí, salir"
-        onConfirm={() => router.push(routes.list)}
+        onConfirm={() => router.push(exitTo)}
         isPending={false}
       />
     </div>
