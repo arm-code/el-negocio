@@ -21,9 +21,19 @@ export class SalesNoteItem extends BaseEntity {
   @Column({ type: 'numeric', precision: 10, scale: 2, default: 1 })
   quantity: string;
 
-  @Column({ name: 'unit_price', type: 'numeric', precision: 12, scale: 2, default: 0 })
+  @Column({
+    name: 'unit_price',
+    type: 'numeric',
+    precision: 12,
+    scale: 2,
+    default: 0,
+  })
   unitPrice: string;
 
   @Column({ type: 'numeric', precision: 12, scale: 2, default: 0 })
   amount: string;
+
+  /** El artículo del inventario de este concepto; vacío si es un concepto libre. */
+  @Column({ name: 'inventory_item_id', type: 'uuid', nullable: true })
+  inventoryItemId: string | null;
 }

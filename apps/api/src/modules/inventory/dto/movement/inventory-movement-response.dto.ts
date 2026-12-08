@@ -42,6 +42,12 @@ export class InventoryMovementResponseDto {
   loanId: string | null;
   @ApiPropertyOptional({ description: 'A quién se prestó o rentó.' })
   party: string | null;
+
+  @ApiPropertyOptional({ example: 'NV-0012', description: 'Nota que lo hizo.' })
+  noteId: string | null;
+
+  @ApiPropertyOptional({ example: 'NV-0012' })
+  noteFolio: string | null;
   @ApiProperty() snapshotStockBefore: StockSnapshot;
   @ApiProperty() snapshotStockAfter: StockSnapshot;
   @ApiProperty() createdAt: Date;
@@ -66,6 +72,8 @@ export class InventoryMovementResponseDto {
       : null;
     dto.loanId = e.loanId ?? null;
     dto.party = e.loan?.party ?? null;
+    dto.noteId = e.noteId ?? null;
+    dto.noteFolio = e.salesNote?.folio || null;
     dto.snapshotStockBefore = normalizeSnapshot(e.snapshotStockBefore);
     dto.snapshotStockAfter = normalizeSnapshot(e.snapshotStockAfter);
     dto.createdAt = e.createdAt;

@@ -61,7 +61,12 @@ export class InventoryMovementsService {
       .leftJoinAndSelect('mv.destinationLocation', 'dest')
       .leftJoinAndSelect('mv.owner', 'owner')
       .leftJoinAndSelect('mv.loan', 'loan')
+      .leftJoinAndSelect('mv.salesNote', 'salesNote')
       .where('mv.businessId = :businessId', { businessId });
+
+    if (query.noteId) {
+      qb.andWhere('mv.noteId = :noteId', { noteId: query.noteId });
+    }
 
     if (query.userId) {
       qb.andWhere('mv.ownerId = :userId', { userId: query.userId });
@@ -183,6 +188,7 @@ export class InventoryMovementsService {
     dto: CreateInventoryMovementDto,
     options: MovementOptions,
     loanId: string | null = null,
+    noteId: string | null = null,
   ): Promise<InventoryMovement> {
     const places = MOVEMENT_PLACES[dto.type];
     const originId = places.origin ? (dto.originLocationId ?? null) : null;
@@ -264,6 +270,8 @@ export class InventoryMovementsService {
         ? String(dto.unitCost)
         : null;
     if (unitCost != null) item.costPrice = unitCost;
+    // Ya se contó: deja de pedir que se revise
+    if (dto.type === InventoryMovementType.ADJUSTMENT) item.needsCount = false;
 
     await manager.save(InventoryItem, item);
 
@@ -278,6 +286,7 @@ export class InventoryMovementsService {
       destinationLocationId: destinationId,
       reason: dto.reason?.trim() || null,
       loanId,
+      noteId,
       snapshotStockBefore: before,
       snapshotStockAfter: this.snapshot(item),
     });

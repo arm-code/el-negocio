@@ -93,11 +93,12 @@ export class SalesNotesController {
     description: 'No encontrada.',
   })
   update(
+    @CurrentUser() user: AuthenticatedUser,
     @CurrentBusiness() businessId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateSalesNoteDto,
   ): Promise<SalesNoteResponseDto> {
-    return this.salesNotesService.update(businessId, id, dto);
+    return this.salesNotesService.update(businessId, user.id, id, dto);
   }
 
   @Patch(':id/status')
@@ -110,11 +111,17 @@ export class SalesNotesController {
     description: 'No encontrada.',
   })
   updateStatus(
+    @CurrentUser() user: AuthenticatedUser,
     @CurrentBusiness() businessId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateSalesNoteStatusDto,
   ): Promise<SalesNoteResponseDto> {
-    return this.salesNotesService.updateStatus(businessId, id, dto.status);
+    return this.salesNotesService.updateStatus(
+      businessId,
+      user.id,
+      id,
+      dto.status,
+    );
   }
 
   @Delete(':id')
@@ -125,9 +132,10 @@ export class SalesNotesController {
     description: 'No encontrada.',
   })
   remove(
+    @CurrentUser() user: AuthenticatedUser,
     @CurrentBusiness() businessId: string,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<SalesNoteResponseDto> {
-    return this.salesNotesService.remove(businessId, id);
+    return this.salesNotesService.remove(businessId, user.id, id);
   }
 }

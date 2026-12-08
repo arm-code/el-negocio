@@ -27,7 +27,7 @@ import {
   MovementOptions,
 } from './inventory-movements.service';
 
-const RELATIONS = ['item', 'location', 'createdBy'];
+const RELATIONS = ['item', 'location', 'createdBy', 'salesNote'];
 
 @Injectable()
 export class InventoryLoansService {
@@ -54,12 +54,25 @@ export class InventoryLoansService {
       .leftJoinAndSelect('loan.item', 'item')
       .leftJoinAndSelect('loan.location', 'location')
       .leftJoinAndSelect('loan.createdBy', 'createdBy')
+      .leftJoinAndSelect('loan.salesNote', 'salesNote')
       .where('loan.businessId = :businessId', { businessId });
 
-    if (query.status === 'open') qb.andWhere('loan.closedAt IS NULL');
+    if (query.status === 'open') {
+      qb.andWhere('loan.closedAt IS NULL AND loan.deliveredAt IS NOT NULL');
+    }
+    if (query.status === 'pending') {
+      qb.andWhere('loan.closedAt IS NULL AND loan.deliveredAt IS NULL');
+    }
+    if (query.status === 'active') qb.andWhere('loan.closedAt IS NULL');
     if (query.status === 'closed') qb.andWhere('loan.closedAt IS NOT NULL');
     if (query.overdue) {
-      qb.andWhere('loan.closedAt IS NULL AND loan.dueDate < :today', { today });
+      qb.andWhere(
+        'loan.closedAt IS NULL AND loan.deliveredAt IS NOT NULL AND loan.dueDate < :today',
+        { today },
+      );
+    }
+    if (query.noteId) {
+      qb.andWhere('loan.noteId = :noteId', { noteId: query.noteId });
     }
     if (query.itemId) {
       qb.andWhere('loan.itemId = :itemId', { itemId: query.itemId });
@@ -74,6 +87,11 @@ export class InventoryLoansService {
     // persona lo que vence primero. Cerrados: lo más reciente primero.
     if (query.status === 'closed') {
       qb.orderBy('loan.closedAt', 'DESC');
+    } else if (query.status === 'pending') {
+      qb.orderBy('loan.outDate', 'ASC', 'NULLS FIRST').addOrderBy(
+        'LOWER(loan.party)',
+        'ASC',
+      );
     } else {
       qb.orderBy('LOWER(loan.party)', 'ASC')
         .addOrderBy('loan.dueDate', 'ASC', 'NULLS LAST')
@@ -139,6 +157,7 @@ export class InventoryLoansService {
           dueDate: dto.dueDate ?? null,
           note: dto.note?.trim() || null,
           createdById: userId,
+          deliveredAt: new Date(),
         }),
       );
 
@@ -193,22 +212,29 @@ export class InventoryLoansService {
   async returnAll(
     businessId: string,
     userId: string,
-    partyRaw: string,
+    by: { party?: string; noteId?: string },
     options: MovementOptions,
   ): Promise<{ returned: number }> {
-    const party = normalizeParty(partyRaw);
+    const party = by.party ? normalizeParty(by.party) : null;
     return this.dataSource.transaction(async (manager) => {
       // Siempre en el mismo orden, para no trabarse con otro regreso al mismo tiempo
-      const open = await manager
+      const qb = manager
         .createQueryBuilder(InventoryLoan, 'loan')
         .where('loan.businessId = :businessId', { businessId })
-        .andWhere('loan.closedAt IS NULL')
-        .andWhere('LOWER(loan.party) = LOWER(:party)', { party })
+        .andWhere('loan.closedAt IS NULL AND loan.deliveredAt IS NOT NULL');
+      if (by.noteId)
+        qb.andWhere('loan.noteId = :noteId', { noteId: by.noteId });
+      if (party) qb.andWhere('LOWER(loan.party) = LOWER(:party)', { party });
+      const open = await qb
         .orderBy('loan.itemId', 'ASC')
         .addOrderBy('loan.id', 'ASC')
         .getMany();
       if (open.length === 0) {
-        throw new NotFoundException(`${party} no tiene nada pendiente.`);
+        throw new NotFoundException(
+          party
+            ? `${party} no tiene nada pendiente.`
+            : 'No hay nada pendiente.',
+        );
       }
       for (const loan of open) {
         await this.applyReturnTo(
@@ -258,6 +284,9 @@ export class InventoryLoansService {
     });
     if (loan.closedAt) {
       throw new BadRequestException('Este préstamo ya se había cerrado.');
+    }
+    if (!loan.deliveredAt) {
+      throw new BadRequestException('Todavía no sale: está por entregar.');
     }
 
     let next: ReturnType<typeof applyReturn>;
@@ -315,7 +344,7 @@ export class InventoryLoansService {
   }
 
   /** Si no se dice de dónde sale, del lugar que más tiene. */
-  private async fullestLocation(
+  async fullestLocation(
     manager: EntityManager,
     itemId: string,
   ): Promise<string | null> {
@@ -328,7 +357,7 @@ export class InventoryLoansService {
   }
 
   /** Regresa al lugar de donde salió, si ese lugar sigue existiendo. */
-  private async activeLocation(
+  async activeLocation(
     manager: EntityManager,
     businessId: string,
     loan: InventoryLoan,

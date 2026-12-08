@@ -134,6 +134,10 @@ export class InventoryItem extends BaseEntity {
   @Column({ name: 'photo_url', type: 'text', nullable: true })
   photoUrl: string | null;
 
+  /** Se vendió más de lo que decía el inventario: hay que contar y corregir. */
+  @Column({ name: 'needs_count', type: 'boolean', default: false })
+  needsCount: boolean;
+
   /** Soft-delete: nunca se borra físicamente para preservar historiales. */
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive: boolean;

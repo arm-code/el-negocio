@@ -21,6 +21,12 @@ export class InventoryLoanResponseDto {
   @ApiPropertyOptional() createdByName: string | null;
   @ApiProperty() createdAt: Date;
   @ApiPropertyOptional() closedAt: Date | null;
+  @ApiProperty({ description: 'Ya salió; si no, está por entregar.' })
+  delivered: boolean;
+  @ApiPropertyOptional({ description: 'Cuándo debe salir.' }) outDate:
+    string | null;
+  @ApiPropertyOptional() noteId: string | null;
+  @ApiPropertyOptional({ example: 'NV-0012' }) noteFolio: string | null;
 
   static fromEntity(e: InventoryLoan, today: string): InventoryLoanResponseDto {
     const dto = new InventoryLoanResponseDto();
@@ -37,13 +43,18 @@ export class InventoryLoanResponseDto {
     dto.lostQuantity = e.lostQuantity;
     dto.pending = pendingOf(e);
     dto.dueDate = e.dueDate;
-    dto.overdue = e.closedAt == null && isOverdue(e.dueDate, today);
+    dto.delivered = e.deliveredAt != null;
+    dto.overdue =
+      e.closedAt == null && dto.delivered && isOverdue(e.dueDate, today);
     dto.note = e.note;
     dto.createdByName = e.createdBy
       ? e.createdBy.name?.trim() || e.createdBy.email.split('@')[0]
       : null;
     dto.createdAt = e.createdAt;
     dto.closedAt = e.closedAt;
+    dto.outDate = e.outDate;
+    dto.noteId = e.noteId;
+    dto.noteFolio = e.salesNote?.folio || null;
     return dto;
   }
 }

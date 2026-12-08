@@ -22,10 +22,12 @@ import { BusinessRole } from '../../businesses/enums/business-role.enum';
 import { CreateInventoryLoanDto } from '../dto/loan/create-inventory-loan.dto';
 import { QueryInventoryLoansDto } from '../dto/loan/query-inventory-loans.dto';
 import {
+  DeliverNoteLoansDto,
   ReturnAllInventoryLoansDto,
   ReturnInventoryLoanDto,
 } from '../dto/loan/return-inventory-loan.dto';
 import { InventoryLoansService } from '../services/inventory-loans.service';
+import { NoteInventoryService } from '../services/note-inventory.service';
 import { optionsFor } from './inventory-items.controller';
 
 @ApiTags('Inventory - Loans')
@@ -33,7 +35,10 @@ import { optionsFor } from './inventory-items.controller';
 @UseGuards(JwtAuthGuard, TenantGuard)
 @Controller('inventory/loans')
 export class InventoryLoansController {
-  constructor(private readonly service: InventoryLoansService) {}
+  constructor(
+    private readonly service: InventoryLoansService,
+    private readonly notes: NoteInventoryService,
+  ) {}
 
   @Get()
   @ResponseMessage('Préstamos obtenidos.')
@@ -72,7 +77,9 @@ export class InventoryLoansController {
 
   @Post('return-all')
   @ResponseMessage('Regreso registrado.')
-  @ApiOperation({ summary: 'Regresó todo lo que tenía una persona.' })
+  @ApiOperation({
+    summary: 'Regresó todo lo que tenía una persona, o todo lo de una nota.',
+  })
   returnAll(
     @CurrentUser() user: AuthenticatedUser,
     @CurrentBusiness() businessId: string,
@@ -82,9 +89,20 @@ export class InventoryLoansController {
     return this.service.returnAll(
       businessId,
       user.id,
-      dto.party,
+      { party: dto.party, noteId: dto.noteId },
       optionsFor(role),
     );
+  }
+
+  @Post('deliver')
+  @ResponseMessage('Entrega registrada.')
+  @ApiOperation({ summary: 'Ya salió lo que una nota tenía por entregar.' })
+  deliver(
+    @CurrentUser() user: AuthenticatedUser,
+    @CurrentBusiness() businessId: string,
+    @Body() dto: DeliverNoteLoansDto,
+  ) {
+    return this.notes.deliverNote(businessId, user.id, dto.noteId);
   }
 
   @Post(':id/return')

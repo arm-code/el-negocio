@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   IsNotEmpty,
@@ -9,6 +9,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 
 export class ReturnInventoryLoanDto {
@@ -51,8 +52,20 @@ export class ReturnAllInventoryLoansDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,
   )
+  @ValidateIf((o: ReturnAllInventoryLoansDto) => !o.noteId)
   @IsString()
   @IsNotEmpty()
   @MaxLength(150)
-  party: string;
+  party?: string;
+
+  @ApiPropertyOptional({ description: 'Todo lo de esta nota de venta.' })
+  @IsOptional()
+  @IsUUID()
+  noteId?: string;
+}
+
+export class DeliverNoteLoansDto {
+  @ApiProperty({ description: 'La nota cuyas rentas ya salieron.' })
+  @IsUUID()
+  noteId: string;
 }

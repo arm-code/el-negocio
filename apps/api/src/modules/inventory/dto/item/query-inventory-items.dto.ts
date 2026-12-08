@@ -44,13 +44,13 @@ export class QueryInventoryItemsDto extends PaginationQueryDto {
   sku?: string;
 
   @ApiPropertyOptional({
-    enum: ['low', 'empty'],
+    enum: ['low', 'empty', 'review'],
     description:
-      '`low`: ya llegó a "avísame cuando queden" pero aún hay; `empty`: no queda nada disponible.',
+      '`low`: ya llegó a "avísame cuando queden" pero aún hay; `empty`: no queda nada disponible; `review`: se vendió más de lo que había y hay que contar.',
   })
   @IsOptional()
-  @IsIn(['low', 'empty'])
-  stock?: 'low' | 'empty';
+  @IsIn(['low', 'empty', 'review'])
+  stock?: 'low' | 'empty' | 'review';
 
   /** Filtra también ítems inactivos (soft-deleted) cuando `false`. Por defecto solo activos. */
   @ApiPropertyOptional({ default: true })

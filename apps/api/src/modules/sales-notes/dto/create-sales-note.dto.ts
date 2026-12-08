@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsBoolean,
+  IsDateString,
   IsEmail,
   IsEnum,
   IsNotEmpty,
@@ -102,6 +103,28 @@ export class CreateSalesNoteDto {
   @IsOptional()
   @IsString()
   notes?: string;
+
+  @ApiPropertyOptional({
+    description: 'Cuándo sale lo que se renta (YYYY-MM-DD). Vacío: hoy.',
+    example: '2026-12-14',
+  })
+  @IsOptional()
+  @IsDateString(
+    { strict: true },
+    { message: 'rentOutDate debe ser una fecha.' },
+  )
+  rentOutDate?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Cuándo regresa lo que se renta (YYYY-MM-DD).',
+    example: '2026-12-15',
+  })
+  @IsOptional()
+  @IsDateString(
+    { strict: true },
+    { message: 'rentReturnDate debe ser una fecha.' },
+  )
+  rentReturnDate?: string | null;
 
   @ApiProperty({
     description: 'Lista de ítems/conceptos de la nota de venta.',

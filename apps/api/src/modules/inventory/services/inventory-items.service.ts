@@ -43,6 +43,10 @@ export interface InventorySummary {
   /** Préstamos abiertos y los que ya pasaron su fecha de regreso. */
   out: number;
   overdue: number;
+  /** Rentas apartadas en una nota que todavía no salen. */
+  pending: number;
+  /** Se vendió más de lo que había: hay que contar. */
+  review: number;
   /** Lo que vale el inventario a costo; solo administradores. */
   value?: number;
 }
@@ -74,6 +78,7 @@ export class InventoryItemsService {
       .select('COUNT(*)', 'total')
       .addSelect(`COUNT(*) FILTER (WHERE ${LOW_STOCK})`, 'low')
       .addSelect(`COUNT(*) FILTER (WHERE ${EMPTY_STOCK})`, 'empty')
+      .addSelect('COUNT(*) FILTER (WHERE item.needsCount = true)', 'review')
       .addSelect(
         `COUNT(*) FILTER (WHERE item.kind = :returnKind)`,
         'returnItems',
@@ -88,8 +93,12 @@ export class InventoryItemsService {
     const loans = await this.dataSource
       .getRepository(InventoryLoan)
       .createQueryBuilder('loan')
-      .select('COUNT(*)', 'out')
-      .addSelect('COUNT(*) FILTER (WHERE loan.dueDate < :today)', 'overdue')
+      .select('COUNT(*) FILTER (WHERE loan.deliveredAt IS NOT NULL)', 'out')
+      .addSelect(
+        'COUNT(*) FILTER (WHERE loan.deliveredAt IS NOT NULL AND loan.dueDate < :today)',
+        'overdue',
+      )
+      .addSelect('COUNT(*) FILTER (WHERE loan.deliveredAt IS NULL)', 'pending')
       .where('loan.businessId = :businessId AND loan.closedAt IS NULL', {
         businessId,
       })
@@ -97,13 +106,17 @@ export class InventoryItemsService {
       .getRawOne<Record<string, string>>();
 
     const out = Number(loans?.out ?? 0);
+    const pending = Number(loans?.pending ?? 0);
     const summary: InventorySummary = {
       total: Number(items?.total ?? 0),
       low: Number(items?.low ?? 0),
       empty: Number(items?.empty ?? 0),
-      hasReturnItems: Number(items?.returnItems ?? 0) > 0 || out > 0,
+      hasReturnItems:
+        Number(items?.returnItems ?? 0) > 0 || out > 0 || pending > 0,
       out,
       overdue: Number(loans?.overdue ?? 0),
+      pending,
+      review: Number(items?.review ?? 0),
     };
     if (options.canSeeCost) {
       summary.value = Math.round(Number(items?.value ?? 0) * 100) / 100;
@@ -136,6 +149,9 @@ export class InventoryItemsService {
     }
     if (query.stock === 'low') {
       qb.andWhere(LOW_STOCK);
+    }
+    if (query.stock === 'review') {
+      qb.andWhere('item.needsCount = true');
     }
     if (query.stock === 'empty') {
       qb.andWhere(EMPTY_STOCK);
