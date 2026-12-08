@@ -205,6 +205,15 @@ export function NoteWizard({ initialNote, draft, onCreated, exitHref }: NoteWiza
   }
 
   function addItem() {
+    // Uno en blanco a la vez: se lleva a llenarlo en vez de apilar vacíos que la nota descarta
+    const blank = items.find((it) => it.description.trim() === '')
+    if (blank) {
+      setExpandedItemId(blank.id)
+      toast.error('Primero escribe la descripción de este concepto')
+      // Después de que el acordeón lo abra
+      requestAnimationFrame(() => document.getElementById(`desc-${blank.id}`)?.focus())
+      return
+    }
     const newItem = emptyItem()
     setItems((prev) => [...prev, newItem])
     setExpandedItemId(newItem.id)
