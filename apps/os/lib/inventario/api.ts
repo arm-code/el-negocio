@@ -22,6 +22,11 @@ import {
   InventoryLoansQueryParams,
   ItemAvailability,
   NoteAvailability,
+  RestockRow,
+  ReceiveLine,
+  CountRow,
+  CountLine,
+  CountResult,
 } from './types';
 
 const fileForm = (file: File) => {
@@ -202,6 +207,28 @@ export const inventarioApi = {
   /** ¿Le alcanza a esta nota en sus fechas? */
   getNoteAvailability: async (noteId: string): Promise<NoteAvailability> => {
     const res = await axiosInstance.get<NoteAvailability>(`${PREFIX}/availability/note/${noteId}`);
+    return res.data;
+  },
+
+  // ─── Por surtir, Llegó mercancía y conteo ────────────────────────────────────
+  getRestock: async (): Promise<RestockRow[]> => {
+    const res = await axiosInstance.get<RestockRow[]>(`${PREFIX}/restock`);
+    return res.data;
+  },
+
+  /** Mete una compra completa: entran todas o ninguna. */
+  receiveStock: async (lines: ReceiveLine[], reason?: string): Promise<{ received: number }> => {
+    const res = await axiosInstance.post<{ received: number }>(`${PREFIX}/restock/receive`, { lines, reason });
+    return res.data;
+  },
+
+  getCountSheet: async (params: { categoryId?: string; locationId?: string; review?: boolean }): Promise<CountRow[]> => {
+    const res = await axiosInstance.get<CountRow[]>(`${PREFIX}/counts/sheet`, { params });
+    return res.data;
+  },
+
+  applyCount: async (lines: CountLine[]): Promise<CountResult> => {
+    const res = await axiosInstance.post<CountResult>(`${PREFIX}/counts`, { lines });
     return res.data;
   },
 

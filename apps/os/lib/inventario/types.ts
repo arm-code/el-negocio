@@ -141,6 +141,8 @@ export interface InventorySummary {
   pending: number;
   /** Se vendió más de lo que había: hay que contar. */
   review: number;
+  /** Lo que hay que comprar (Por surtir). */
+  restock: number;
   /** Lo que vale el inventario a costo; solo llega a los administradores. */
   value?: number;
 }
@@ -319,4 +321,58 @@ export interface NoteAvailability {
   to: string;
   past: boolean;
   lines: (ItemAvailability & { wanted: number; shortage: number })[];
+}
+
+// ─── Por surtir, Llegó mercancía y conteo ───────────────────────────────────
+
+export interface RestockRow {
+  itemId: string;
+  name: string;
+  sku: string | null;
+  unit: InventoryUnit;
+  kind: InventoryItemKind;
+  categoryName: string | null;
+  minStock: number | null;
+  /** Lo que se compara con el aviso: disponible, o todo lo que se tiene si se renta. */
+  have: number;
+  /** null: sin aviso, lo escribe quien compra. */
+  suggested: number | null;
+  /** Solo llega a los administradores. */
+  costPrice?: number | null;
+  /** El lugar donde más hay. */
+  locationId: string | null;
+}
+
+export interface ReceiveLine {
+  itemId: string;
+  quantity: number;
+  locationId?: string;
+  unitCost?: number;
+}
+
+export interface CountRow {
+  itemId: string;
+  name: string;
+  sku: string | null;
+  unit: InventoryUnit;
+  kind: InventoryItemKind;
+  categoryName: string | null;
+  locationId: string | null;
+  locationName: string | null;
+  /** Lo que dice el sistema en ese lugar. */
+  expected: number;
+  needsCount: boolean;
+}
+
+export interface CountLine {
+  itemId: string;
+  locationId: string | null;
+  expected: number;
+  counted: number;
+}
+
+export interface CountResult {
+  counted: number;
+  adjusted: number;
+  changedMeanwhile: string[];
 }
