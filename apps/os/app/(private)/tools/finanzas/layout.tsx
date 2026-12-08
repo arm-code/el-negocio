@@ -7,9 +7,9 @@ import { apiCatalogStorage, apiMovementsStorage } from '@/lib/cash-storage'
 const config: CashConfig = {
   movements: apiMovementsStorage,
   catalogs: apiCatalogStorage,
-  routes: { home: '/tools' },
+  // Sin `home`: en el OS se sale con el menú, no con un botón de volver
+  routes: {},
   copy: {
-    backLabel: 'Herramientas',
     description: 'Lo que entra y sale de tu negocio.',
     deleteWarning: 'Se borrará por completo y no podrás recuperarlo.',
     saveError: 'No se pudo guardar. Revisa tu conexión y vuelve a intentar.',

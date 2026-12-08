@@ -7,9 +7,9 @@ import { apiDocumentsStorage, businessDefaults } from '@/lib/documents-storage'
 const config: DocumentsConfig = {
   documents: apiDocumentsStorage,
   defaults: businessDefaults,
-  routes: { home: '/tools' },
+  // Sin `home`: en el OS se sale con el menú, no con un botón de volver
+  routes: {},
   copy: {
-    backLabel: 'Herramientas',
     description: 'Los documentos de tu negocio.',
     deleteWarning: 'Dejará de aparecer en tu lista. Su folio no se vuelve a usar.',
     saveError: 'No se pudo guardar. Revisa tu conexión y vuelve a intentar.',

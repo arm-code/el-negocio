@@ -10,14 +10,13 @@ const BASE = '/tools/notas-venta'
 const config: SalesNotesConfig = {
   notes: apiNotesStorage,
   business: apiBusinessInfoStorage,
+  // Sin `home`: en el OS se sale con el menú, no con un botón de volver
   routes: {
-    home: '/tools',
     list: BASE,
     create: `${BASE}/crear-nota-venta`,
     edit: (id) => `${BASE}/editar-nota-venta/${encodeURIComponent(id)}`,
   },
   copy: {
-    backLabel: 'Herramientas',
     listDescription: 'Busca, comparte o administra tus notas y cotizaciones.',
     deleteWarning:
       'Se borrará por completo y no podrás recuperarla. Lo que descontó del inventario regresa, y lo que rentó se da por regresado.',

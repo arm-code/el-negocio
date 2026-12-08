@@ -80,12 +80,15 @@ export function CashHome({ headerAction }: CashHomeProps) {
   return (
     <div className="space-y-6">
       <div>
-        <Button asChild variant="ghost" className="-ml-3 mb-2 h-11 text-muted-foreground hover:text-foreground">
-          <Link href={routes.home}>
-            <ArrowLeft aria-hidden="true" />
-            {copy.backLabel}
-          </Link>
-        </Button>
+        {/* Solo si la app que la monta tiene a dónde volver (el OS usa su menú) */}
+        {routes.home && (
+          <Button asChild variant="ghost" className="-ml-3 mb-2 h-11 text-muted-foreground hover:text-foreground">
+            <Link href={routes.home}>
+              <ArrowLeft aria-hidden="true" />
+              {copy.backLabel}
+            </Link>
+          </Button>
+        )}
         <PageHeader
           title={cashMeta.title}
           description={copy.description}

@@ -4,8 +4,8 @@ import { createContext, useContext, type ReactNode } from 'react'
 import type { EventsStorage, PaymentsStorage } from './ports'
 
 export interface AgendaRoutes {
-  /** A dónde lleva el enlace para salir de la herramienta. */
-  home: string
+  /** A dónde lleva el enlace para salir de la herramienta. Sin él no se muestra. */
+  home?: string
   /** Pantalla de entradas y salidas, donde se ven y corrigen los cobros. */
   cash?: string
 }
@@ -13,7 +13,7 @@ export interface AgendaRoutes {
 /** Textos que dependen de la aplicación o de dónde guarda los datos. */
 export interface AgendaCopy {
   /** Texto del enlace a `routes.home`. */
-  backLabel: string
+  backLabel?: string
   /** Subtítulo de la pantalla principal. */
   description: string
   /** Advertencia al confirmar un borrado. */
