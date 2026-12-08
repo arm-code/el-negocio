@@ -18,6 +18,7 @@ import { financeApi } from '@/lib/api/finance'
 import { apiNotesStorage } from '@/lib/sales-notes-storage'
 import { defaultBusinessConfig } from '@/lib/config'
 import { toSlug } from '@/lib/display'
+import { NoteShortageWarning } from '@/components/inventario/Availability'
 
 const NONE = 'none'
 
@@ -43,6 +44,8 @@ export function AgendaExtras({ event }: { event: AgendaEvent }) {
     onSuccess: async (_, noteId) => {
       queryClient.setQueryData(linkKey, noteId)
       await queryClient.invalidateQueries({ queryKey: ['salesNotes'] })
+      // Al ligarla, lo que renta toma la fecha del evento
+      queryClient.invalidateQueries({ queryKey: ['inventory'] })
       toast.success(noteId ? 'Nota ligada' : 'Nota desligada')
     },
     onError: () => toast.error('No se pudo cambiar la nota. Revisa tu conexión.'),
@@ -90,6 +93,7 @@ export function AgendaExtras({ event }: { event: AgendaEvent }) {
             </SelectContent>
           </Select>
         )}
+        {link.data && <NoteShortageWarning noteId={link.data} />}
       </DetailSection>
 
       <DetailSection title="Contrato de servicio">

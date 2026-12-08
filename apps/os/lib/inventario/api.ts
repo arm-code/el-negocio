@@ -20,6 +20,8 @@ import {
   CreateInventoryLoanDto,
   ReturnInventoryLoanDto,
   InventoryLoansQueryParams,
+  ItemAvailability,
+  NoteAvailability,
 } from './types';
 
 const fileForm = (file: File) => {
@@ -181,6 +183,25 @@ export const inventarioApi = {
   /** Regresó todo lo que tenía una persona, o todo lo de una nota. */
   returnAllLoans: async (by: { party?: string; noteId?: string }): Promise<{ returned: number }> => {
     const res = await axiosInstance.post<{ returned: number }>(`${PREFIX}/loans/return-all`, by);
+    return res.data;
+  },
+
+  /** Cuántos quedan libres por día de lo que sale y regresa. */
+  getAvailability: async (params: {
+    itemIds: string[];
+    from: string;
+    to?: string;
+    excludeNoteId?: string;
+  }): Promise<ItemAvailability[]> => {
+    const res = await axiosInstance.get<ItemAvailability[]>(`${PREFIX}/availability`, {
+      params: { ...params, itemIds: params.itemIds.join(',') },
+    });
+    return res.data;
+  },
+
+  /** ¿Le alcanza a esta nota en sus fechas? */
+  getNoteAvailability: async (noteId: string): Promise<NoteAvailability> => {
+    const res = await axiosInstance.get<NoteAvailability>(`${PREFIX}/availability/note/${noteId}`);
     return res.data;
   },
 
