@@ -315,7 +315,8 @@ function EventRow({
         >
           {due > 0 ? (
             <>
-              <span className="block text-xs font-normal">Falta</span>
+              {/* Corto a propósito: esta columna le quita ancho al título */}
+              <span className="block whitespace-nowrap text-xs font-normal">Por cobrar</span>
               {formatCurrency(due)}
             </>
           ) : (

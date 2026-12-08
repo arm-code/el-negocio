@@ -40,7 +40,7 @@ export function ChargeSection({ event }: { event: AgendaEvent }) {
         <Row label="Cobrado" value={formatCurrency(paid)} />
         {event.total !== undefined && !cancelled && (
           <Row
-            label={due > 0 ? 'Falta' : 'Pagado'}
+            label={due > 0 ? 'Por cobrar' : 'Pagado'}
             value={due > 0 ? formatCurrency(due) : '✓'}
             className={cn('font-semibold', due > 0 ? 'text-destructive' : 'text-success')}
           />
