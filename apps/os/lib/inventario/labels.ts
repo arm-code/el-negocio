@@ -1,4 +1,11 @@
-import type { InventoryItem, InventoryItemKind, InventoryItemStatus, InventoryUnit } from './types'
+import type {
+  InventoryItem,
+  InventoryItemKind,
+  InventoryItemStatus,
+  InventoryMovement,
+  InventoryMovementType,
+  InventoryUnit,
+} from './types'
 
 /** Texto de cada estado de artículo, compartido por la lista y el detalle. */
 export const ITEM_STATUS_LABEL: Record<InventoryItemStatus, string> = {
@@ -74,4 +81,91 @@ export function parseQuantity(raw: unknown): number {
   const cleaned = String(raw ?? '').replace(/[,\s]/g, '')
   if (!/^\d+(\.\d{0,3})?$/.test(cleaned)) return Number.NaN
   return Number(cleaned)
+}
+
+/* ─── Movimientos (historial) ─────────────────────────────────────────────── */
+
+/** Cómo se lee cada movimiento en el historial; la salida depende del artículo. */
+export function movementLabel(type: InventoryMovementType, kind?: InventoryItemKind | null): string {
+  switch (type) {
+    case 'in':
+      return 'Llegó'
+    case 'out':
+      return kind === 'consume' ? 'Se usó' : kind === 'sell' ? 'Se vendió' : 'Salió'
+    case 'transfer':
+      return 'Cambió de lugar'
+    case 'adjustment':
+      return 'Se corrigió la cantidad'
+    case 'checkout':
+      return 'Se prestó'
+    case 'checkin':
+      return 'Regresó'
+    case 'lost':
+      return 'No regresó'
+  }
+}
+
+/** Los tipos que se pueden filtrar en el historial, con su texto. */
+export const MOVEMENT_FILTERS: readonly { value: InventoryMovementType; label: string }[] = [
+  { value: 'in', label: 'Llegó' },
+  { value: 'out', label: 'Se vendió o se usó' },
+  { value: 'adjustment', label: 'Se corrigió' },
+  { value: 'checkout', label: 'Se prestó' },
+  { value: 'checkin', label: 'Regresó' },
+  { value: 'lost', label: 'No regresó' },
+  { value: 'transfer', label: 'Cambió de lugar' },
+]
+
+/** Cantidad con signo: + lo que entra, − lo que sale; el conteo dice cuánto quedó. */
+export function signedQuantity(mov: InventoryMovement): { text: string; positive: boolean } {
+  const amount = formatQuantity(mov.quantity, mov.itemUnit)
+  switch (mov.type) {
+    case 'in':
+    case 'checkin':
+      return { text: `+${amount}`, positive: true }
+    case 'out':
+    case 'checkout':
+    case 'lost':
+      return { text: `−${amount}`, positive: false }
+    case 'adjustment':
+      return { text: `Quedó en ${amount}`, positive: false }
+    default:
+      return { text: amount, positive: false }
+  }
+}
+
+/** Dónde y con quién, en una línea: "en Bodega · a Maestra Ana". */
+export function movementContext(mov: InventoryMovement): string {
+  if (mov.type === 'transfer') {
+    return `${mov.originLocationName ?? 'Sin lugar'} → ${mov.destinationLocationName ?? 'Sin lugar'}`
+  }
+  const place =
+    mov.type === 'in' || mov.type === 'checkin' ? mov.destinationLocationName : mov.originLocationName
+  const parts = [
+    mov.party ? (mov.type === 'checkout' ? `a ${mov.party}` : `de ${mov.party}`) : '',
+    place ? `en ${place}` : '',
+    mov.reason?.trim() ?? '',
+  ]
+  return parts.filter(Boolean).join(' · ')
+}
+
+/* ─── Préstamos ───────────────────────────────────────────────────────────── */
+
+const weekdayFmt = new Intl.DateTimeFormat('es-MX', { weekday: 'short', day: 'numeric' })
+const longFmt = new Intl.DateTimeFormat('es-MX', { weekday: 'short', day: 'numeric', month: 'short' })
+
+/** "regresa hoy", "regresa lun 14", "venció vie 11". Solo en el cliente. */
+export function dueLabel(dueDate: string | null, overdue: boolean): string | null {
+  if (!dueDate) return null
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dueDate)
+  if (!m) return null
+  const date = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const days = Math.round((date.getTime() - today.getTime()) / 86_400_000)
+  const text = (Math.abs(days) <= 6 ? weekdayFmt : longFmt).format(date).replace(/\./g, '')
+  if (overdue) return days === -1 ? 'venció ayer' : `venció ${text}`
+  if (days === 0) return 'regresa hoy'
+  if (days === 1) return 'regresa mañana'
+  return `regresa ${text}`
 }

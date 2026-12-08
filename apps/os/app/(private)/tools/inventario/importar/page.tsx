@@ -174,7 +174,7 @@ export default function ImportarPage() {
             {(preview.newCategories.length > 0 || preview.newLocations.length > 0) && (
               <div className="space-y-1 text-[15px] text-muted-foreground">
                 {preview.newCategories.length > 0 && <p>Categorías nuevas: {preview.newCategories.join(', ')}</p>}
-                {preview.newLocations.length > 0 && <p>Ubicaciones nuevas: {preview.newLocations.join(', ')}</p>}
+                {preview.newLocations.length > 0 && <p>Lugares nuevos: {preview.newLocations.join(', ')}</p>}
               </div>
             )}
 

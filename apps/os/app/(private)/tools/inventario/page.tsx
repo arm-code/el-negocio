@@ -1,8 +1,11 @@
 // app/tools/inventario/page.tsx
+// La lista del inventario. Todo lo que se hace con un artículo empieza en su detalle.
+// `?item=<id>` abre ese artículo (lo usan el historial y la vista "Fuera").
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Settings2 } from 'lucide-react'
 import { PageHeader } from '@/components/admin/page-header'
 import { Button } from '@/components/ui/button'
@@ -13,21 +16,25 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ListSkeleton } from '@/components/ui/states'
 import { useAuth } from '@/lib/auth'
 import ItemsTab from '@/components/inventario/tabs/ItemsTab'
-import MovementsTab from '@/components/inventario/tabs/MovementsTab'
 
-const TABS = [
-  { value: 'items', label: 'Artículos' },
-  { value: 'movements', label: 'Movimientos' },
-] as const
+const PATH = '/tools/inventario'
 
-export default function InventarioPage() {
-  const [activeTab, setActiveTab] = useState<string>('items')
+function Inventario() {
+  const params = useSearchParams()
+  const router = useRouter()
+  // Se lee una sola vez, al entrar
+  const [openItemId] = useState(() => params.get('item'))
+
+  // Ya leído: recargar la pantalla no debe volver a abrirlo
+  useEffect(() => {
+    if (params.size > 0) router.replace(PATH, { scroll: false })
+  }, [params, router])
 
   return (
-    <div className="space-y-8 pb-28 sm:pb-8">
+    <div className="space-y-6 pb-28 sm:pb-8">
       <PageHeader
         title="Inventario"
         description="Lo que tienes, cuánto queda y dónde está."
@@ -35,34 +42,28 @@ export default function InventarioPage() {
         className="flex-row items-start justify-between"
         action={<SettingsMenu />}
       />
-
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        {/* Mismo control segmentado que Eventos */}
-        <TabsList aria-label="Secciones del inventario" className="grid h-12 w-full grid-cols-2 rounded-xl bg-muted p-1">
-          {TABS.map((tab) => (
-            <TabsTrigger
-              key={tab.value}
-              value={tab.value}
-              className="h-full rounded-lg px-1 text-sm font-medium text-muted-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm dark:data-[state=active]:bg-card"
-            >
-              {tab.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
-        <TabsContent value="items" className="mt-0 focus-visible:outline-none">
-          <ItemsTab />
-        </TabsContent>
-        <TabsContent value="movements" className="mt-0 focus-visible:outline-none">
-          <MovementsTab />
-        </TabsContent>
-      </Tabs>
+      <ItemsTab openItemId={openItemId} />
     </div>
+  )
+}
+
+export default function InventarioPage() {
+  return (
+    <Suspense fallback={<ListSkeleton label="Cargando inventario" />}>
+      <Inventario />
+    </Suspense>
   )
 }
 
 function SettingsMenu() {
   const { isAdmin } = useAuth()
+  const links = [
+    { href: '/tools/inventario/historial', label: 'Historial' },
+    { href: '/tools/inventario/fuera', label: 'Lo que está fuera' },
+    { href: '/tools/inventario/categorias', label: 'Categorías' },
+    { href: '/tools/inventario/lugares', label: 'Lugares' },
+    ...(isAdmin ? [{ href: '/tools/inventario/importar', label: 'Cargar desde Excel' }] : []),
+  ]
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -70,24 +71,18 @@ function SettingsMenu() {
           variant="ghost"
           size="icon"
           className="size-11 rounded-full text-muted-foreground hover:text-foreground"
-          aria-label="Ajustes de inventario"
+          aria-label="Más opciones del inventario"
         >
           <Settings2 className="size-5" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56 rounded-xl">
-        <DropdownMenuLabel className="text-sm font-medium text-muted-foreground">Ajustes</DropdownMenuLabel>
-        <DropdownMenuItem asChild className="min-h-11 rounded-lg text-[15px]">
-          <Link href="/tools/inventario/categorias">Categorías</Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild className="min-h-11 rounded-lg text-[15px]">
-          <Link href="/tools/inventario/ubicaciones">Ubicaciones</Link>
-        </DropdownMenuItem>
-        {isAdmin && (
-          <DropdownMenuItem asChild className="min-h-11 rounded-lg text-[15px]">
-            <Link href="/tools/inventario/importar">Cargar desde Excel</Link>
+      <DropdownMenuContent align="end" className="w-60 rounded-xl">
+        <DropdownMenuLabel className="text-sm font-medium text-muted-foreground">Inventario</DropdownMenuLabel>
+        {links.map((link) => (
+          <DropdownMenuItem key={link.href} asChild className="min-h-11 rounded-lg text-[15px]">
+            <Link href={link.href}>{link.label}</Link>
           </DropdownMenuItem>
-        )}
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   )

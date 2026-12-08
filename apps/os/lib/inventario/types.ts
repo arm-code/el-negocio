@@ -4,7 +4,7 @@
 export type InventoryItemKind = 'sell' | 'consume' | 'return';
 export type InventoryItemStatus = 'available' | 'out' | 'maintenance' | 'damaged' | 'lost' | 'retired';
 export type InventoryUnit = 'pz' | 'caja' | 'paq' | 'par' | 'kg' | 'g' | 'l' | 'ml' | 'm' | 'cm';
-export type InventoryMovementType = 'in' | 'out' | 'transfer' | 'adjustment' | 'checkout' | 'checkin';
+export type InventoryMovementType = 'in' | 'out' | 'transfer' | 'adjustment' | 'checkout' | 'checkin' | 'lost';
 
 // ─── Ubicaciones ────────────────────────────────────────────────────────────
 
@@ -120,8 +120,23 @@ export interface InventoryItemsQueryParams {
   status?: InventoryItemStatus;
   kind?: InventoryItemKind;
   isActive?: boolean;
+  /** `low`: ya llegó a "avísame cuando queden"; `empty`: no queda nada disponible. */
+  stock?: 'low' | 'empty';
   sortBy?: string;
   sortOrder?: 'ASC' | 'DESC';
+}
+
+/** Los números de los accesos rápidos de la lista. */
+export interface InventorySummary {
+  total: number;
+  low: number;
+  empty: number;
+  hasReturnItems: boolean;
+  /** Préstamos abiertos. */
+  out: number;
+  overdue: number;
+  /** Lo que vale el inventario a costo; solo llega a los administradores. */
+  value?: number;
 }
 
 // ─── Movimientos ─────────────────────────────────────────────────────────────
@@ -130,6 +145,7 @@ export interface InventoryMovement {
   id: string;
   itemId: string;
   itemName: string;
+  itemKind: InventoryItemKind | null;
   itemUnit: InventoryUnit | null;
   type: InventoryMovementType;
   quantity: number;
@@ -140,6 +156,11 @@ export interface InventoryMovement {
   destinationLocationId: string | null;
   destinationLocationName: string | null;
   reason: string | null;
+  /** Quién lo registró. */
+  createdByName: string | null;
+  loanId: string | null;
+  /** A quién se prestó o rentó. */
+  party: string | null;
   snapshotStockBefore: InventoryStock;
   snapshotStockAfter: InventoryStock;
   createdAt: string;
@@ -160,8 +181,62 @@ export interface InventoryMovementsQueryParams {
   limit?: number;
   itemId?: string;
   type?: InventoryMovementType;
+  /** Solo lo que registró esta persona. */
+  userId?: string;
+  /** Fecha y hora ISO. */
   startDate?: string;
   endDate?: string;
+}
+
+// ─── Préstamos y rentas ──────────────────────────────────────────────────────
+
+export interface InventoryLoan {
+  id: string;
+  itemId: string;
+  itemName: string | null;
+  itemUnit: InventoryUnit | null;
+  itemPhotoUrl: string | null;
+  locationId: string | null;
+  locationName: string | null;
+  /** A quién. */
+  party: string;
+  quantity: number;
+  returnedQuantity: number;
+  lostQuantity: number;
+  /** Lo que sigue fuera. */
+  pending: number;
+  /** Para cuándo regresa (YYYY-MM-DD). */
+  dueDate: string | null;
+  overdue: boolean;
+  note: string | null;
+  createdByName: string | null;
+  createdAt: string;
+  closedAt: string | null;
+}
+
+export interface CreateInventoryLoanDto {
+  itemId: string;
+  quantity: number;
+  party: string;
+  dueDate?: string;
+  locationId?: string;
+  note?: string;
+}
+
+export interface ReturnInventoryLoanDto {
+  returned: number;
+  lost?: number;
+  locationId?: string;
+  note?: string;
+}
+
+export interface InventoryLoansQueryParams {
+  page?: number;
+  limit?: number;
+  status?: 'open' | 'closed' | 'all';
+  overdue?: boolean;
+  itemId?: string;
+  search?: string;
 }
 
 // ─── Carga desde Excel ───────────────────────────────────────────────────────
