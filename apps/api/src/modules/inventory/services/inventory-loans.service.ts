@@ -301,7 +301,7 @@ export class InventoryLoansService {
           itemId: item.id,
           type: InventoryMovementType.LOST,
           quantity: next.lostQuantity - loan.lostQuantity,
-          reason: note ?? 'No regresó o regresó dañado',
+          reason: note ?? undefined,
         },
         options,
         loan.id,

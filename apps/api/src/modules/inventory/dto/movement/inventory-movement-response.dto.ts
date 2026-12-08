@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { InventoryMovement } from '../../entities/inventory-movement.entity';
 import type { StockSnapshot } from '../../entities/inventory-movement.entity';
+import { InventoryItemKind } from '../../enums/inventory-item-kind.enum';
 import { InventoryMovementType } from '../../enums/inventory-movement-type.enum';
 
 /** Las cantidades vienen como número; un registro anterior pudo guardarse como texto. */
@@ -17,6 +18,11 @@ export class InventoryMovementResponseDto {
   @ApiProperty() id: string;
   @ApiProperty() itemId: string;
   @ApiPropertyOptional() itemName: string | null;
+  @ApiPropertyOptional({
+    enum: InventoryItemKind,
+    description: 'Qué pasa con el artículo, para decir "se vendió" o "se usó".',
+  })
+  itemKind: InventoryItemKind | null;
   @ApiPropertyOptional({ description: 'Unidad del artículo (pz, kg, m…).' })
   itemUnit: string | null;
   @ApiProperty({ enum: InventoryMovementType }) type: InventoryMovementType;
@@ -46,6 +52,7 @@ export class InventoryMovementResponseDto {
     dto.itemId = e.itemId;
     dto.itemName = e.item?.name ?? null;
     dto.itemUnit = e.item?.unit ?? null;
+    dto.itemKind = e.item?.kind ?? null;
     dto.type = e.type;
     dto.quantity = e.quantity;
     dto.unitCost = e.unitCost != null ? Number(e.unitCost) : null;
