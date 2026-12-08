@@ -18,6 +18,15 @@ import { SalesNoteItem } from './entities/sales-note-item.entity';
 import { SalesNote } from './entities/sales-note.entity';
 import { SalesNoteStatus } from './enums/sales-note-status.enum';
 import { sortColumn } from '../../common/utils/sort-column';
+import {
+  NEAR_DAYS,
+  plainPhone,
+  RECENT_DAYS,
+  scoreNote,
+} from './note-suggestions';
+
+/** Cuántas sugerencias se muestran. */
+const SUGGESTIONS = 5;
 
 @Injectable()
 export class SalesNotesService {
@@ -84,6 +93,7 @@ export class SalesNotesService {
     const qb = this.noteRepository
       .createQueryBuilder('note')
       .leftJoinAndSelect('note.items', 'items')
+      .leftJoinAndSelect('note.event', 'event')
       .where('note.businessId = :businessId', { businessId });
 
     if (query.isActive !== undefined) {
@@ -100,11 +110,18 @@ export class SalesNotesService {
 
     if (query.search) {
       const cleanSearch = query.search.replace(/^(NV-|COT-)/i, '').trim();
+      // También por teléfono, escrito como sea
+      const digits = query.search.replace(/\D/g, '');
       qb.andWhere(
-        '(note.customerName ILIKE :search OR CAST(note.folioNumber AS TEXT) ILIKE :cleanSearch)',
+        '(note.customerName ILIKE :search OR CAST(note.folioNumber AS TEXT) ILIKE :cleanSearch' +
+          (digits.length >= 4
+            ? " OR regexp_replace(COALESCE(note.customerPhone, ''), '\\D', '', 'g') LIKE :digits"
+            : '') +
+          ')',
         {
           search: `%${query.search.trim()}%`,
           cleanSearch: `%${cleanSearch}%`,
+          digits: `%${digits}%`,
         },
       );
     }
@@ -130,6 +147,72 @@ export class SalesNotesService {
       query.limit,
       totalItems,
     );
+  }
+
+  /**
+   * Las notas que conviene ligar a algo agendado: del mismo cliente, con fechas de renta
+   * cercanas o recientes. Solo las que no están ligadas a otro evento.
+   */
+  async suggestionsFor(
+    businessId: string,
+    eventId: string,
+    now = new Date(),
+  ): Promise<SalesNoteResponseDto[]> {
+    const event = await this.eventRepository.findOneBy({
+      id: eventId,
+      businessId,
+    });
+    if (!event) {
+      throw new NotFoundException(
+        `No se encontró el evento con id "${eventId}".`,
+      );
+    }
+
+    const qb = this.noteRepository
+      .createQueryBuilder('note')
+      .where('note.businessId = :businessId', { businessId })
+      .andWhere('note.isActive = true AND note.eventId IS NULL');
+    const reasons: string[] = ['note.createdAt >= :recent'];
+    const params: Record<string, unknown> = {
+      recent: new Date(now.getTime() - RECENT_DAYS * 86_400_000),
+    };
+    if (event.clientName && event.clientName.trim().length >= 3) {
+      reasons.push('note.customerName ILIKE :name');
+      params.name = `%${event.clientName.trim()}%`;
+    }
+    const phone = plainPhone(event.clientPhone);
+    if (phone.length >= 7) {
+      reasons.push(
+        "regexp_replace(COALESCE(note.customerPhone, ''), '\\D', '', 'g') LIKE :phone",
+      );
+      params.phone = `%${phone}`;
+    }
+    if (event.eventDate) {
+      reasons.push(
+        `note.rentOutDate BETWEEN CAST(:day AS date) - ${NEAR_DAYS} AND CAST(:day AS date) + ${NEAR_DAYS}`,
+      );
+      params.day = event.eventDate;
+    }
+    const candidates = await qb
+      .andWhere(`(${reasons.join(' OR ')})`, params)
+      .orderBy('note.createdAt', 'DESC')
+      .take(200)
+      .getMany();
+
+    return candidates
+      .map((note) => ({ note, ...scoreNote(note, event, now) }))
+      .filter((c) => c.score > 0)
+      .sort(
+        (a, b) =>
+          b.score - a.score ||
+          b.note.createdAt.getTime() - a.note.createdAt.getTime(),
+      )
+      .slice(0, SUGGESTIONS)
+      .map(({ note, reason }) => {
+        const dto = SalesNoteResponseDto.fromEntity(note);
+        dto.reason = reason ?? undefined;
+        return dto;
+      });
   }
 
   async findOne(businessId: string, id: string): Promise<SalesNoteResponseDto> {
