@@ -20,7 +20,7 @@ const config: CashConfig = {
   routes: { home: "/" },
   copy: {
     backLabel: "Volver a herramientas",
-    description: "Lo que entra y sale de tu negocio, guardado en este dispositivo.",
+    description: "El dinero que entra y sale de tu negocio: ventas, cobros, compras y gastos. Se guarda en este dispositivo.",
     deleteWarning: "Se borrará por completo de este dispositivo y no podrás recuperarlo.",
     saveError: "No se pudo guardar. Revisa que tu navegador permita guardar datos.",
     deleteError: "No se pudo borrar. Revisa que tu navegador permita guardar datos.",

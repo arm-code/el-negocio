@@ -10,7 +10,7 @@ const config: CashConfig = {
   // Sin `home`: en el OS se sale con el menú, no con un botón de volver
   routes: {},
   copy: {
-    description: 'Lo que entra y sale de tu negocio.',
+    description: 'El dinero que entra y sale de tu negocio: ventas, cobros, compras y gastos.',
     deleteWarning: 'Se borrará por completo y no podrás recuperarlo.',
     saveError: 'No se pudo guardar. Revisa tu conexión y vuelve a intentar.',
     deleteError: 'No se pudo borrar. Revisa tu conexión y vuelve a intentar.',
