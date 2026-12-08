@@ -512,6 +512,25 @@ piezas), Loyverse (unidades, costo) y Booqable (lo que se renta sale y regresa).
 - Fases que siguen: aviso de pocas piezas en el celular y pantalla de conteo; descontar
   desde las notas de venta; disponibilidad por fecha con la Agenda.
 
+### Fase 12 — Inventario fácil para negocios pequeños (solo `os`)
+
+Todo empieza desde el artículo. Diseño completo en `docs/DISENO-INVENTARIO-FASE-2.md`.
+
+| Tema | Decisión |
+| --- | --- |
+| Movimientos | Ya no hay pestaña: los botones del artículo dependen de su tipo (Llegó, Se vendió, Se usó, Prestar o rentar, Regresó, Corregir cantidad, Cambiar de lugar) |
+| Préstamos | Tabla `loans_inv`: a quién (texto libre con sugerencias), cuántos, cuándo regresa. El regreso puede ser parcial y anotar lo que no regresó (movimiento `lost`) |
+| Lo que está fuera | Página `/tools/inventario/fuera`, agrupada por persona, vencidos primero, con "Regresó todo" |
+| Historial | Página `/tools/inventario/historial` con periodo, qué pasó y quién lo anotó (este último solo administradores) |
+| Lista | Accesos rápidos con conteo (Por acabarse, Agotados, Fuera, Vencidos), categoría, orden; tabla en computadora |
+| Ubicaciones | Se llaman "Lugares" |
+| Corregir cantidad | La puede usar el empleado; pide motivo |
+
+- Migración `1755800000000`: lo que ya estaba fuera queda como préstamo "Sin anotar".
+  Probada de ida y de regreso.
+- Siguen: por surtir y llegada de varios artículos, modo conteo, aviso de vencidos en el
+  celular; descontar desde las notas de venta; disponibilidad por fecha.
+
 ## 7. Cuidados
 
 - Servidor de pruebas con CPU viejo: mantener `IMAGE_OPTIMIZATION=false`.
