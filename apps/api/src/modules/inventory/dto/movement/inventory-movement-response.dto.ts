@@ -17,6 +17,8 @@ export class InventoryMovementResponseDto {
   @ApiProperty() id: string;
   @ApiProperty() itemId: string;
   @ApiPropertyOptional() itemName: string | null;
+  @ApiPropertyOptional({ description: 'Unidad del artículo (pz, kg, m…).' })
+  itemUnit: string | null;
   @ApiProperty({ enum: InventoryMovementType }) type: InventoryMovementType;
   @ApiProperty() quantity: number;
   /** Solo para administradores; a los demás no se les envía. */
@@ -35,6 +37,7 @@ export class InventoryMovementResponseDto {
     dto.id = e.id;
     dto.itemId = e.itemId;
     dto.itemName = e.item?.name ?? null;
+    dto.itemUnit = e.item?.unit ?? null;
     dto.type = e.type;
     dto.quantity = e.quantity;
     dto.unitCost = e.unitCost != null ? Number(e.unitCost) : null;
