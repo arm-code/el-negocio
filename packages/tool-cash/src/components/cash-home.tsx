@@ -80,12 +80,15 @@ export function CashHome({ headerAction }: CashHomeProps) {
   return (
     <div className="space-y-6">
       <div>
-        <Button asChild variant="ghost" className="-ml-3 mb-2 h-11 text-muted-foreground hover:text-foreground">
-          <Link href={routes.home}>
-            <ArrowLeft aria-hidden="true" />
-            {copy.backLabel}
-          </Link>
-        </Button>
+        {/* Solo si la app que la monta tiene a dónde volver (el OS usa su menú) */}
+        {routes.home && (
+          <Button asChild variant="ghost" className="-ml-3 mb-2 h-11 text-muted-foreground hover:text-foreground">
+            <Link href={routes.home}>
+              <ArrowLeft aria-hidden="true" />
+              {copy.backLabel}
+            </Link>
+          </Button>
+        )}
         <PageHeader
           title={cashMeta.title}
           description={copy.description}
@@ -141,11 +144,11 @@ export function CashHome({ headerAction }: CashHomeProps) {
         <div className="grid grid-cols-2 gap-2">
           <Button variant="outline" className={cn(TOUCH, 'h-14 text-base font-semibold')} onClick={() => setForm({ kind: 'in' })}>
             <Plus className="size-5 text-success" aria-hidden="true" />
-            Entrada
+            Entró dinero
           </Button>
           <Button variant="outline" className={cn(TOUCH, 'h-14 text-base font-semibold')} onClick={() => setForm({ kind: 'out' })}>
             <Minus className="size-5 text-destructive" aria-hidden="true" />
-            Salida
+            Salió dinero
           </Button>
         </div>
       </section>
@@ -158,7 +161,7 @@ export function CashHome({ headerAction }: CashHomeProps) {
         ) : movements.length === 0 ? (
           <EmptyState
             title={showAll ? 'Aún no has anotado nada' : `No hay nada anotado en ${monthInSentence(month)}`}
-            description="Toca Entrada o Salida para anotar lo que entra y sale de tu negocio."
+            description="Toca Entró dinero o Salió dinero para anotar una venta, un cobro, una compra o un gasto."
           />
         ) : (
           <>

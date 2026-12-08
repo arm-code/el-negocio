@@ -16,14 +16,10 @@ import { AppBottomSheet } from '@/components/ui/app-bottom-sheet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { LABEL, TOUCH } from '@/components/ui/detail'
-import { LOCATION_TYPE_LABEL } from '@/lib/inventario/labels'
-import type { InventoryLocation, InventoryLocationType } from '@/lib/inventario/types'
-
-const TYPES = Object.keys(LOCATION_TYPE_LABEL) as InventoryLocationType[]
+import type { InventoryLocation } from '@/lib/inventario/types'
 
 const locationSchema = yup.object({
   name: yup.string().trim().required('Escribe un nombre').max(100, 'Máximo 100 caracteres'),
-  type: yup.string().oneOf(TYPES).required(),
 })
 
 interface LocationFormSheetProps {
@@ -41,25 +37,21 @@ export default function LocationFormSheet({ open, onOpenChange, location }: Loca
     register,
     handleSubmit,
     reset,
-    setValue,
-    watch,
     formState: { errors },
-  } = useForm({ resolver: yupResolver(locationSchema), defaultValues: { type: 'warehouse' } })
-
-  const type = watch('type') as InventoryLocationType
+  } = useForm({ resolver: yupResolver(locationSchema) })
 
   useEffect(() => {
-    if (open) reset({ name: location?.name ?? '', type: location?.type ?? 'warehouse' })
+    if (open) reset({ name: location?.name ?? '' })
   }, [open, location, reset])
 
   const saveMutation = useMutation({
-    mutationFn: (data: { name: string; type: InventoryLocationType }) =>
+    mutationFn: (data: { name: string }) =>
       location ? inventarioApi.updateLocation(location.id, data) : inventarioApi.createLocation(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['inventory', 'locations'] })
       // Los artículos muestran el nombre de su ubicación
       queryClient.invalidateQueries({ queryKey: ['inventory', 'items'] })
-      toast.success(isEditing ? 'Cambios guardados' : 'Ubicación creada')
+      toast.success(isEditing ? 'Cambios guardados' : 'Lugar creado')
       onOpenChange(false)
     },
     onError: (err: unknown) => {
@@ -73,7 +65,7 @@ export default function LocationFormSheet({ open, onOpenChange, location }: Loca
     <AppBottomSheet
       open={open}
       onOpenChange={onOpenChange}
-      title={isEditing ? 'Editar ubicación' : 'Nueva ubicación'}
+      title={isEditing ? 'Editar lugar' : 'Nuevo lugar'}
       footer={
         <Button type="submit" form="location-form" className={cn(TOUCH, 'w-full')} disabled={saveMutation.isPending}>
           {saveMutation.isPending ? (
@@ -84,7 +76,7 @@ export default function LocationFormSheet({ open, onOpenChange, location }: Loca
           ) : isEditing ? (
             'Guardar cambios'
           ) : (
-            'Guardar ubicación'
+            'Guardar lugar'
           )}
         </Button>
       }
@@ -92,9 +84,7 @@ export default function LocationFormSheet({ open, onOpenChange, location }: Loca
       <form
         id="location-form"
         noValidate
-        onSubmit={handleSubmit((data) =>
-          saveMutation.mutate({ name: data.name, type: data.type as InventoryLocationType })
-        )}
+        onSubmit={handleSubmit((data) => saveMutation.mutate({ name: data.name }))}
         className="space-y-8"
       >
         <div className="space-y-2">
@@ -106,7 +96,7 @@ export default function LocationFormSheet({ open, onOpenChange, location }: Loca
             autoFocus={!isEditing}
             autoComplete="off"
             maxLength={100}
-            placeholder="Ej. Bodega principal"
+            placeholder="Ej. Bodega, Mostrador, Salón 3°B"
             aria-invalid={Boolean(errors.name)}
             className={cn('h-12 rounded-xl text-base', errors.name && 'border-destructive')}
             {...register('name')}
@@ -114,23 +104,6 @@ export default function LocationFormSheet({ open, onOpenChange, location }: Loca
           {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
         </div>
 
-        <section className="space-y-3">
-          <h3 className={LABEL}>¿Qué es?</h3>
-          <div role="group" aria-label="Tipo de ubicación" className="grid grid-cols-3 gap-2">
-            {TYPES.map((value) => (
-              <Button
-                key={value}
-                type="button"
-                variant={type === value ? 'default' : 'outline'}
-                aria-pressed={type === value}
-                onClick={() => setValue('type', value)}
-                className={cn(TOUCH, 'px-2')}
-              >
-                {LOCATION_TYPE_LABEL[value]}
-              </Button>
-            ))}
-          </div>
-        </section>
       </form>
     </AppBottomSheet>
   )

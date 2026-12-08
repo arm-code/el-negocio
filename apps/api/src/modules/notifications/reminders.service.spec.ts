@@ -2,6 +2,8 @@ import type { ConfigService } from '@nestjs/config';
 import type { Repository } from 'typeorm';
 import type { BusinessesService } from '../businesses/businesses.service';
 import type { BusinessEvent } from '../events/entities/business-event.entity';
+import type { InventoryItem } from '../inventory/entities/inventory-item.entity';
+import type { InventoryLoan } from '../inventory/entities/inventory-loan.entity';
 import type { SentReminder } from './entities/sent-reminder.entity';
 import type { PushMessage } from './messages';
 import type { NotificationsService } from './notifications.service';
@@ -18,7 +20,12 @@ const event = (id: string, eventDate: string, eventTime: string | null) =>
     isActive: true,
   }) as BusinessEvent;
 
-function setup(events: BusinessEvent[], devices = 1) {
+function setup(
+  events: BusinessEvent[],
+  devices = 1,
+  loans: Partial<InventoryLoan>[] = [],
+  restock = 0,
+) {
   const claimed = new Set<string>();
   const messages: PushMessage[] = [];
   const sent = {
@@ -59,6 +66,19 @@ function setup(events: BusinessEvent[], devices = 1) {
       getCurrentBusiness: () => Promise.resolve({ id: 'b' }),
     } as unknown as BusinessesService,
     { get: () => undefined } as unknown as ConfigService,
+    {
+      find: () => Promise.resolve(loans),
+    } as unknown as Repository<InventoryLoan>,
+    {
+      createQueryBuilder: () => {
+        const builder = {
+          where: () => builder,
+          andWhere: () => builder,
+          getCount: () => Promise.resolve(restock),
+        };
+        return builder;
+      },
+    } as unknown as Repository<InventoryItem>,
   );
   return { service, messages, claimed };
 }
@@ -94,6 +114,38 @@ describe('RemindersService', () => {
     ]);
     await service.run(at('13:30'));
     expect(messages).toHaveLength(0);
+  });
+
+  it('avisa del inventario en la mañana, una sola vez', async () => {
+    const { service, messages } = setup(
+      [],
+      1,
+      [
+        {
+          id: 'l1',
+          party: 'Juan',
+          deliveredAt: new Date(),
+          dueDate: '2026-12-01',
+          noteId: null,
+          outDate: null,
+        },
+        {
+          id: 'l2',
+          party: 'Boda',
+          deliveredAt: null,
+          dueDate: '2026-12-06',
+          noteId: 'n1',
+          outDate: '2026-12-04',
+        },
+      ],
+      2,
+    );
+    await service.run(at('08:00'));
+    await service.run(at('09:00'));
+    expect(messages).toHaveLength(1);
+    expect(messages[0].body).toBe(
+      '1 vencida: Juan (3 días) · 1 por entregar · 2 artículos por surtir',
+    );
   });
 
   it('sin dispositivos no aparta nada', async () => {

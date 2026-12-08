@@ -5,7 +5,6 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, Plus } from 'lucide-react'
 import { inventarioApi } from '@/lib/inventario/api'
-import { LOCATION_TYPE_LABEL } from '@/lib/inventario/labels'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -34,17 +33,17 @@ export default function LocationsTab() {
   return (
     <div className="space-y-6">
       {isLoading ? (
-        <ListSkeleton label="Cargando ubicaciones" />
+        <ListSkeleton label="Cargando lugares" />
       ) : isError ? (
-        <InlineError message="No se pudieron cargar tus ubicaciones." onRetry={() => refetch()} />
+        <InlineError message="No se pudieron cargar tus lugares." onRetry={() => refetch()} />
       ) : locations.length === 0 ? (
         <EmptyState
-          title="Aún no tienes ubicaciones"
+          title="Aún no tienes lugares"
           description="Agrega tu bodega, un salón o un vehículo para saber dónde está cada cosa."
           action={
             <Button className={TOUCH} onClick={() => openForm(null)}>
               <Plus aria-hidden />
-              Nueva ubicación
+              Nuevo lugar
             </Button>
           }
         />
@@ -65,9 +64,6 @@ export default function LocationsTab() {
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[15px] font-medium text-foreground">{location.name}</p>
-                      <p className="truncate text-sm text-muted-foreground">
-                        {LOCATION_TYPE_LABEL[location.type] ?? 'Ubicación'}
-                      </p>
                     </div>
                     <ChevronRight className="size-4 shrink-0 text-muted-foreground/60" aria-hidden />
                   </Button>
@@ -77,12 +73,12 @@ export default function LocationsTab() {
           </Card>
           <Button variant="outline" className={cn(TOUCH, 'hidden w-full sm:inline-flex')} onClick={() => openForm(null)}>
             <Plus aria-hidden />
-            Nueva ubicación
+            Nuevo lugar
           </Button>
         </div>
       )}
 
-      <MobileFab onClick={() => openForm(null)} aria-label="Nueva ubicación" title="Nueva ubicación" />
+      <MobileFab onClick={() => openForm(null)} aria-label="Nuevo lugar" title="Nuevo lugar" />
 
       <LocationFormSheet open={isFormOpen} onOpenChange={setIsFormOpen} location={editing} />
     </div>

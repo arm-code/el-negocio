@@ -5,14 +5,14 @@ import type { CatalogStorage, MovementsStorage } from './ports'
 import type { MovementKind } from './types'
 
 export interface CashRoutes {
-  /** A dónde lleva el enlace para salir de la herramienta. */
-  home: string
+  /** A dónde lleva el enlace para salir de la herramienta. Sin él no se muestra. */
+  home?: string
 }
 
 /** Textos que dependen de la aplicación o de dónde guarda los datos. */
 export interface CashCopy {
   /** Texto del enlace a `routes.home`. */
-  backLabel: string
+  backLabel?: string
   /** Subtítulo de la pantalla principal. */
   description: string
   /** Advertencia al confirmar un borrado. */

@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { useDeleteSalesNote, useSalesNotes } from '../hooks/use-sales-notes'
 import { useBusinessInfo, useBusinessInfoReady } from '../hooks/use-business-info'
 import { useSalesNotesConfig } from '../provider'
+import { userMessageOf } from '../ports'
 import type { Note } from '../types'
 import { NotesList } from './notes-list'
 import { NoteCardPreview } from './note-card-preview'
@@ -31,7 +32,8 @@ const FOCUS_RING = 'outline-none focus-visible:ring-[3px] focus-visible:ring-rin
 
 /** Pantalla principal de la herramienta: historial, búsqueda, detalle y borrado. */
 export function NotesHistory() {
-  const { routes, copy, business: businessStorage } = useSalesNotesConfig()
+  const { routes, copy, business: businessStorage, catalog } = useSalesNotesConfig()
+  const NotePanel = catalog?.NotePanel
   const canEditBusiness = Boolean(businessStorage.save)
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Note | null>(null)
@@ -63,7 +65,7 @@ export function NotesHistory() {
         toast.success(`${noteToDelete.status === 'quote' ? 'Cotización eliminada' : 'Nota eliminada'}`)
         setNoteToDelete(null)
       },
-      onError: () => toast.error(copy.deleteError),
+      onError: (error) => toast.error(userMessageOf(error) ?? copy.deleteError),
     })
   }
 
@@ -71,12 +73,15 @@ export function NotesHistory() {
     <div className="space-y-6 pb-28 sm:pb-8">
       {/* Navegación + encabezado */}
       <div>
-        <Button asChild variant="ghost" className="-ml-3 mb-2 h-11 text-muted-foreground hover:text-foreground">
-          <Link href={routes.home}>
-            <ArrowLeft aria-hidden="true" />
-            {copy.backLabel}
-          </Link>
-        </Button>
+        {/* Solo si la app que la monta tiene a dónde volver (el OS usa su menú) */}
+        {routes.home && (
+          <Button asChild variant="ghost" className="-ml-3 mb-2 h-11 text-muted-foreground hover:text-foreground">
+            <Link href={routes.home}>
+              <ArrowLeft aria-hidden="true" />
+              {copy.backLabel}
+            </Link>
+          </Button>
+        )}
         <PageHeader
           title="Notas de venta"
           description={copy.listDescription}
@@ -179,6 +184,8 @@ export function NotesHistory() {
         {selected && (
           <div className="space-y-8">
             <NoteCardPreview note={selected} />
+
+            {NotePanel && <NotePanel note={selected} />}
 
             <div className="border-t pt-6">
               <Button

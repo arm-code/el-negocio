@@ -23,10 +23,9 @@ export default function AgendaLayout({ children }: { children: React.ReactNode }
           await queryClient.invalidateQueries({ queryKey: ['cash'] })
         },
       },
-      // El enlace a la Caja solo para quien puede verla
-      routes: { home: '/tools', cash: isAdmin ? '/tools/finanzas' : undefined },
+      // Sin `home`: en el OS se sale con el menú. El enlace a la Caja solo para quien puede verla
+      routes: { cash: isAdmin ? '/tools/finanzas' : undefined },
       copy: {
-        backLabel: 'Herramientas',
         description: 'Las citas, pedidos y entregas de tu negocio.',
         deleteWarning: 'Dejará de aparecer en tu agenda. Lo ya cobrado se queda en la caja.',
         saveError: 'No se pudo guardar. Revisa tu conexión y vuelve a intentar.',

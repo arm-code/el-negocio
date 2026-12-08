@@ -1,3 +1,4 @@
+import type { SuggestReason } from '../note-suggestions';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { SalesNoteItem } from '../entities/sales-note-item.entity';
 import { SalesNote } from '../entities/sales-note.entity';
@@ -19,6 +20,11 @@ export class SalesNoteItemResponseDto {
   @ApiProperty({ example: 300.0 })
   amount: number;
 
+  @ApiPropertyOptional({
+    description: 'Artículo del inventario; vacío si es libre.',
+  })
+  inventoryItemId: string | null;
+
   static fromEntity(entity: SalesNoteItem): SalesNoteItemResponseDto {
     const dto = new SalesNoteItemResponseDto();
     dto.id = entity.id;
@@ -26,6 +32,7 @@ export class SalesNoteItemResponseDto {
     dto.quantity = Number(entity.quantity ?? 0);
     dto.unitPrice = Number(entity.unitPrice ?? 0);
     dto.amount = Number(entity.amount ?? 0);
+    dto.inventoryItemId = entity.inventoryItemId ?? null;
     return dto;
   }
 }
@@ -79,6 +86,30 @@ export class SalesNoteResponseDto {
   @ApiProperty({ example: true })
   isActive: boolean;
 
+  @ApiPropertyOptional({
+    example: '2026-12-14',
+    description: 'Cuándo sale lo que se renta.',
+  })
+  rentOutDate: string | null;
+
+  @ApiPropertyOptional({
+    example: '2026-12-15',
+    description: 'Cuándo regresa.',
+  })
+  rentReturnDate: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Nombre de lo agendado a lo que está ligada, si se pidió.',
+    nullable: true,
+  })
+  eventName?: string | null;
+
+  @ApiPropertyOptional({
+    enum: ['client', 'dates', 'recent'],
+    description: 'Solo en sugerencias: por qué se sugiere.',
+  })
+  reason?: SuggestReason;
+
   @ApiProperty({ type: [SalesNoteItemResponseDto] })
   items: SalesNoteItemResponseDto[];
 
@@ -92,7 +123,9 @@ export class SalesNoteResponseDto {
     const dto = new SalesNoteResponseDto();
     dto.id = entity.id;
     const prefix = entity.status === SalesNoteStatus.QUOTE ? 'COT' : 'NV';
-    dto.folio = entity.folio || `${prefix}-${String(entity.folioNumber || 0).padStart(4, '0')}`;
+    dto.folio =
+      entity.folio ||
+      `${prefix}-${String(entity.folioNumber || 0).padStart(4, '0')}`;
     dto.status = entity.status;
     dto.customerName = entity.customerName;
     dto.customerPhone = entity.customerPhone;
@@ -104,8 +137,11 @@ export class SalesNoteResponseDto {
     dto.ivaAmount = Number(entity.ivaAmount ?? 0);
     dto.total = Number(entity.total ?? 0);
     dto.eventId = entity.eventId;
+    if (entity.event !== undefined) dto.eventName = entity.event?.name ?? null;
     dto.notes = entity.notes;
     dto.isActive = entity.isActive;
+    dto.rentOutDate = entity.rentOutDate ?? null;
+    dto.rentReturnDate = entity.rentReturnDate ?? null;
     dto.items = (entity.items || []).map((item) =>
       SalesNoteItemResponseDto.fromEntity(item),
     );

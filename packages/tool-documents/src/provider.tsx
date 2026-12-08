@@ -5,13 +5,13 @@ import type { DocumentsStorage } from './ports'
 import type { DocumentValues } from './types'
 
 export interface DocumentsRoutes {
-  /** A dónde lleva el enlace para salir de la herramienta. */
-  home: string
+  /** A dónde lleva el enlace para salir de la herramienta. Sin él no se muestra. */
+  home?: string
 }
 
 /** Textos que dependen de la aplicación o de dónde guarda los datos. */
 export interface DocumentsCopy {
-  backLabel: string
+  backLabel?: string
   description: string
   deleteWarning: string
   saveError: string

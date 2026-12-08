@@ -2,9 +2,10 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsEnum,
-  IsInt,
+  IsNumber,
   IsOptional,
-  IsPositive,
+  Max,
+  Min,
   IsString,
   IsUUID,
   MaxLength,
@@ -26,12 +27,25 @@ export class CreateInventoryMovementDto {
 
   @ApiProperty({
     example: 5,
-    description: 'Cantidad a mover. Siempre positivo.',
+    description:
+      'Cantidad a mover, positiva. En un conteo (`adjustment`) es lo que se contó y puede ser 0.',
   })
-  @IsInt()
-  @IsPositive()
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0)
+  @Max(1_000_000_000)
   @Type(() => Number)
   quantity: number;
+
+  @ApiPropertyOptional({
+    example: 180,
+    description: 'Costo por unidad en una entrada. Solo administradores.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10_000_000_000)
+  @Type(() => Number)
+  unitCost?: number;
 
   @ApiPropertyOptional({ example: 'uuid-ubicacion-origen' })
   @IsOptional()

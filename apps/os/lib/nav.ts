@@ -21,13 +21,17 @@ export interface NavItem {
     icon: LucideIcon
     // Para resaltar la ruta activa cuando hay subrutas
     matchPrefix?: string
-    /** Solo en el menú lateral: la barra inferior del celular ya va llena. */
+    /**
+     * Fuera de la barra inferior del celular, que deja fijas las mismas 4 para todos
+     * y abre lo demás desde "Más". En el menú completo sí aparece.
+     */
     sideOnly?: boolean
     /** Solo para administradores. */
     adminOnly?: boolean
 }
 
-// Menú del panel. La barra inferior del celular omite los marcados `sideOnly`.
+// Menú del panel. La barra inferior del celular omite los marcados `sideOnly`
+// y los deja en su botón "Más".
 export const primaryNav: NavItem[] = [
     { label: 'Inicio', shortLabel: 'Inicio', href: '/dashboard', icon: LayoutDashboard },
     {
@@ -43,6 +47,7 @@ export const primaryNav: NavItem[] = [
         href: '/tools/finanzas',
         icon: Wallet,
         matchPrefix: '/tools/finanzas',
+        sideOnly: true,
         adminOnly: true,
     },
     {
@@ -76,7 +81,14 @@ export const primaryNav: NavItem[] = [
         sideOnly: true,
         adminOnly: true,
     },
-    { label: 'Configuración', shortLabel: 'Ajustes', href: '/configuracion', icon: Settings, adminOnly: true },
+    {
+        label: 'Configuración',
+        shortLabel: 'Ajustes',
+        href: '/configuracion',
+        icon: Settings,
+        sideOnly: true,
+        adminOnly: true,
+    },
 ]
 
 /** Lo que ve cada quien en el menú. */
@@ -85,7 +97,7 @@ export function navFor(isAdmin: boolean): NavItem[] {
 }
 
 // El API es quien de verdad lo impide; esto evita enseñar pantallas que fallarían
-const ADMIN_PATHS = ['/tools/finanzas', '/configuracion', '/equipo', '/gestion-productos']
+const ADMIN_PATHS = ['/tools/finanzas', '/configuracion', '/equipo', '/tools/inventario/importar']
 
 export function isAdminPath(pathname: string): boolean {
     return ADMIN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))

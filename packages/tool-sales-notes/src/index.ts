@@ -3,9 +3,11 @@
 
 export { NotesHistory } from './components/notes-history'
 export { NoteWizard } from './components/note-wizard'
+export type { NoteDraft } from './components/note-wizard'
 export { EditNote } from './components/edit-note'
 export { SalesNotesProvider } from './provider'
 export type { SalesNotesConfig, SalesNotesRoutes, SalesNotesCopy } from './provider'
-export type { NotesStorage, BusinessInfoStorage } from './ports'
+export type { NotesStorage, BusinessInfoStorage, ItemCatalog, CatalogItem, CatalogKind } from './ports'
+export { userMessageOf } from './ports'
 export { genId } from './lib/format'
 export type { Note, NoteInput, NoteItem, NoteStatus, BusinessInfo } from './types'

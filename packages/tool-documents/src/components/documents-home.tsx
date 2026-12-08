@@ -83,12 +83,15 @@ export function DocumentsHome({ startWith, openId }: DocumentsHomeProps) {
   return (
     <div className="space-y-6 pb-28 sm:pb-8">
       <div>
-        <Button asChild variant="ghost" className="-ml-3 mb-2 h-11 text-muted-foreground hover:text-foreground">
-          <Link href={routes.home}>
-            <ArrowLeft aria-hidden="true" />
-            {copy.backLabel}
-          </Link>
-        </Button>
+        {/* Solo si la app que la monta tiene a dónde volver (el OS usa su menú) */}
+        {routes.home && (
+          <Button asChild variant="ghost" className="-ml-3 mb-2 h-11 text-muted-foreground hover:text-foreground">
+            <Link href={routes.home}>
+              <ArrowLeft aria-hidden="true" />
+              {copy.backLabel}
+            </Link>
+          </Button>
+        )}
         <PageHeader
           title={documentsMeta.title}
           description={copy.description}

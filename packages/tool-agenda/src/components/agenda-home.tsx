@@ -54,13 +54,15 @@ interface AgendaHomeProps {
   startNew?: boolean
   /** Secciones propias de la aplicación en el detalle de lo agendado. */
   renderExtra?: (event: AgendaEvent) => ReactNode
+  /** Abre de una vez el detalle de algo agendado, p. ej. al volver de crear su nota. */
+  openEventId?: string
 }
 
-export function AgendaHome({ headerAction, startNew, renderExtra }: AgendaHomeProps) {
+export function AgendaHome({ headerAction, startNew, renderExtra, openEventId }: AgendaHomeProps) {
   const { routes, copy } = useAgendaConfig()
   const [tab, setTab] = useState<Tab>('pending')
   const [query, setQuery] = useState('')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(openEventId ?? null)
   const [form, setForm] = useState<FormTarget | null>(startNew ? { new: true } : null)
   const [toDelete, setToDelete] = useState<AgendaEvent | null>(null)
 
@@ -119,12 +121,15 @@ export function AgendaHome({ headerAction, startNew, renderExtra }: AgendaHomePr
   return (
     <div className="space-y-6 pb-28 sm:pb-8">
       <div>
-        <Button asChild variant="ghost" className="-ml-3 mb-2 h-11 text-muted-foreground hover:text-foreground">
-          <Link href={routes.home}>
-            <ArrowLeft aria-hidden="true" />
-            {copy.backLabel}
-          </Link>
-        </Button>
+        {/* Solo si la app que la monta tiene a dónde volver (el OS usa su menú) */}
+        {routes.home && (
+          <Button asChild variant="ghost" className="-ml-3 mb-2 h-11 text-muted-foreground hover:text-foreground">
+            <Link href={routes.home}>
+              <ArrowLeft aria-hidden="true" />
+              {copy.backLabel}
+            </Link>
+          </Button>
+        )}
         <PageHeader
           title={agendaMeta.title}
           description={copy.description}
@@ -310,7 +315,8 @@ function EventRow({
         >
           {due > 0 ? (
             <>
-              <span className="block text-xs font-normal">Falta</span>
+              {/* Corto a propósito: esta columna le quita ancho al título */}
+              <span className="block whitespace-nowrap text-xs font-normal">Por cobrar</span>
               {formatCurrency(due)}
             </>
           ) : (

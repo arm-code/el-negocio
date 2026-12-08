@@ -1,7 +1,8 @@
 // features/sales-notes/components/note-wizard.tsx
 'use client'
 
-import { useMemo, useState, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, ArrowRight, Loader2, Plus, Save, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -10,7 +11,9 @@ import { formatCurrency, genId } from '../lib/format'
 import { useSaveSalesNote } from '../hooks/use-sales-notes'
 import { useBusinessInfo, useBusinessInfoReady } from '../hooks/use-business-info'
 import { useSalesNotesConfig } from '../provider'
+import { userMessageOf, type CatalogItem } from '../ports'
 import type { Note, NoteItem, NoteStatus } from '../types'
+import { ConceptField } from './concept-field'
 import { PrintSaleNoteDocument } from './sale-note-document'
 import { NoteCardPreview } from './note-card-preview'
 import { DocumentActions } from './document-actions'
@@ -51,6 +54,13 @@ function emptyItem(): NoteItem {
   return { id: genId('it'), description: '', quantity: 1, unitPrice: 0 }
 }
 
+/** Hoy en la zona del dispositivo, YYYY-MM-DD. */
+function localToday(): string {
+  const d = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
 function kindLabel(status: NoteStatus): string {
   return status === 'quote' ? 'Cotización' : 'Nota'
 }
@@ -60,15 +70,28 @@ const OPTION_CARD =
 
 const STEP_ENTER = 'animate-in fade-in slide-in-from-right-4 duration-300 motion-reduce:animate-none'
 
+/** Datos con que empieza una nota nueva, p. ej. tomados de algo agendado. */
+export interface NoteDraft {
+  customer?: { name?: string; phone?: string; address?: string }
+  rentOutDate?: string
+  rentReturnDate?: string
+}
+
 interface NoteWizardProps {
   /** Si viene, el asistente edita esa nota; si no, crea una nueva. */
   initialNote?: Note
+  /** Para una nota nueva: con qué datos empieza. */
+  draft?: NoteDraft
+  /** Después de crear la nota (no al editar). Si falla, la nota ya quedó guardada. */
+  onCreated?: (note: Note) => Promise<void> | void
+  /** A dónde volver al terminar o cancelar. Si falta, a la lista de notas. */
+  exitHref?: string
 }
 
 /** Asistente de 3 pasos para crear o editar una nota de venta / cotización. */
-export function NoteWizard({ initialNote }: NoteWizardProps) {
+export function NoteWizard({ initialNote, draft, onCreated, exitHref }: NoteWizardProps) {
   const router = useRouter()
-  const { routes, copy } = useSalesNotesConfig()
+  const { routes, copy, catalog } = useSalesNotesConfig()
   const isEditing = Boolean(initialNote)
   const business = useBusinessInfo()
   const businessReady = useBusinessInfoReady()
@@ -76,9 +99,11 @@ export function NoteWizard({ initialNote }: NoteWizardProps) {
 
   const [step, setStep] = useState<Step>(1)
 
-  const [customerName, setCustomerName] = useState(initialNote?.customer.name ?? '')
-  const [customerPhone, setCustomerPhone] = useState(initialNote?.customer.phone ?? '')
-  const [customerAddress, setCustomerAddress] = useState(initialNote?.customer.address ?? '')
+  const [customerName, setCustomerName] = useState(initialNote?.customer.name ?? draft?.customer?.name ?? '')
+  const [customerPhone, setCustomerPhone] = useState(initialNote?.customer.phone ?? draft?.customer?.phone ?? '')
+  const [customerAddress, setCustomerAddress] = useState(
+    initialNote?.customer.address ?? draft?.customer?.address ?? ''
+  )
 
   const [items, setItems] = useState<NoteItem[]>(() =>
     initialNote?.items.length ? initialNote.items : [emptyItem()]
@@ -88,6 +113,27 @@ export function NoteWizard({ initialNote }: NoteWizardProps) {
   const [applyIva, setApplyIva] = useState(initialNote?.applyIva ?? false)
   const [notes, setNotes] = useState(initialNote?.notes ?? '')
   const [status, setStatus] = useState<NoteStatus>(initialNote?.status ?? 'quote')
+
+  // Lo que se renta: cuándo sale y cuándo regresa
+  const [rentOutDate, setRentOutDate] = useState(initialNote?.rentOutDate ?? draft?.rentOutDate ?? localToday())
+  const [rentReturnDate, setRentReturnDate] = useState(initialNote?.rentReturnDate ?? draft?.rentReturnDate ?? '')
+
+  // Los artículos del catálogo ya ligados (al editar se leen; al escoger se agregan)
+  const [picked, setPicked] = useState<Record<string, CatalogItem>>({})
+  const initialIds = useMemo(
+    () => [...new Set((initialNote?.items ?? []).map((it) => it.inventoryItemId).filter(Boolean) as string[])],
+    [initialNote]
+  )
+  const linkedQuery = useQuery({
+    queryKey: ['salesNotes', 'catalog-items', initialIds],
+    queryFn: () => catalog!.get(initialIds),
+    enabled: Boolean(catalog) && initialIds.length > 0,
+  })
+  useEffect(() => {
+    if (!linkedQuery.data) return
+    setPicked((prev) => ({ ...Object.fromEntries(linkedQuery.data.map((i) => [i.id, i])), ...prev }))
+  }, [linkedQuery.data])
+  const hasRental = items.some((it) => it.inventoryItemId && picked[it.inventoryItemId]?.kind === 'return')
 
   const [savedNote, setSavedNote] = useState<Note | null>(null)
   const [confirmExit, setConfirmExit] = useState(false)
@@ -100,7 +146,8 @@ export function NoteWizard({ initialNote }: NoteWizardProps) {
     customerName,
     customerPhone,
     customerAddress,
-    items.map((it) => [it.description, it.quantity, it.unitPrice]),
+    items.map((it) => [it.description, it.quantity, it.unitPrice, it.inventoryItemId ?? null]),
+    [rentOutDate, rentReturnDate],
     applyIva,
     notes,
     status,
@@ -108,9 +155,11 @@ export function NoteWizard({ initialNote }: NoteWizardProps) {
   const [initialSnapshot] = useState(snapshot)
   const isDirty = snapshot !== initialSnapshot
 
+  const exitTo = exitHref ?? routes.list
+
   function requestExit() {
     if (isDirty && !savedNote) setConfirmExit(true)
-    else router.push(routes.list)
+    else router.push(exitTo)
   }
 
   function handleNextStep1() {
@@ -133,6 +182,10 @@ export function NoteWizard({ initialNote }: NoteWizardProps) {
       toast.error(`La cantidad debe ser al menos ${LIMITS.minQuantity}`)
       return
     }
+    if (hasRental && rentReturnDate && rentOutDate && rentReturnDate < rentOutDate) {
+      toast.error('La fecha de regreso no puede ser antes de la de salida')
+      return
+    }
     setStep(3)
   }
 
@@ -140,7 +193,27 @@ export function NoteWizard({ initialNote }: NoteWizardProps) {
     setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)))
   }
 
+  function pickItem(id: string, item: CatalogItem) {
+    setPicked((prev) => ({ ...prev, [item.id]: item }))
+    setItems((prev) =>
+      prev.map((it) =>
+        it.id === id
+          ? { ...it, description: item.name, inventoryItemId: item.id, unitPrice: item.price ?? it.unitPrice }
+          : it
+      )
+    )
+  }
+
   function addItem() {
+    // Uno en blanco a la vez: se lleva a llenarlo en vez de apilar vacíos que la nota descarta
+    const blank = items.find((it) => it.description.trim() === '')
+    if (blank) {
+      setExpandedItemId(blank.id)
+      toast.error('Primero escribe la descripción de este concepto')
+      // Después de que el acordeón lo abra
+      requestAnimationFrame(() => document.getElementById(`desc-${blank.id}`)?.focus())
+      return
+    }
     const newItem = emptyItem()
     setItems((prev) => [...prev, newItem])
     setExpandedItemId(newItem.id)
@@ -169,14 +242,23 @@ export function NoteWizard({ initialNote }: NoteWizardProps) {
         ivaRate,
         notes: notes.trim() || undefined,
         status,
+        rentOutDate: hasRental ? rentOutDate || undefined : undefined,
+        rentReturnDate: hasRental ? rentReturnDate || undefined : undefined,
       },
       {
-        onSuccess: (note) => {
+        onSuccess: async (note) => {
+          if (!isEditing && onCreated) {
+            try {
+              await onCreated(note)
+            } catch (error) {
+              toast.error(userMessageOf(error) ?? 'La nota se guardó, pero no se pudo terminar lo demás.')
+            }
+          }
           toast.success(isEditing ? 'Cambios guardados' : 'Nota guardada')
           setSavedNote(note)
         },
-        onError: () => {
-          toast.error(copy.saveError)
+        onError: (error) => {
+          toast.error(userMessageOf(error) ?? copy.saveError)
         },
       }
     )
@@ -346,16 +428,32 @@ export function NoteWizard({ initialNote }: NoteWizardProps) {
                     <div className="space-y-4">
                       <div className="space-y-2">
                         <Label htmlFor={`desc-${item.id}`}>Descripción</Label>
-                        <Input
-                          id={`desc-${item.id}`}
-                          value={item.description}
-                          onChange={(e: ChangeEvent<HTMLInputElement>) => updateItem(item.id, { description: e.target.value })}
-                          placeholder="Ej. Renta de mesa y sillas"
-                          autoCapitalize="sentences"
-                          maxLength={LIMITS.description}
-                          autoComplete="off"
-                          className="h-11 bg-background text-base"
-                        />
+                        {catalog ? (
+                          <ConceptField
+                            id={`desc-${item.id}`}
+                            value={item.description}
+                            onChange={(text) => updateItem(item.id, { description: text })}
+                            maxLength={LIMITS.description}
+                            catalog={catalog}
+                            linked={item.inventoryItemId ? picked[item.inventoryItemId] : undefined}
+                            linkedPending={Boolean(item.inventoryItemId && !picked[item.inventoryItemId])}
+                            onPick={(found) => pickItem(item.id, found)}
+                            onUnlink={() => updateItem(item.id, { inventoryItemId: undefined })}
+                          />
+                        ) : (
+                          <Input
+                            id={`desc-${item.id}`}
+                            value={item.description}
+                            onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                              updateItem(item.id, { description: e.target.value })
+                            }
+                            placeholder="Ej. Renta de mesa y sillas"
+                            autoCapitalize="sentences"
+                            maxLength={LIMITS.description}
+                            autoComplete="off"
+                            className="h-11 bg-background text-base"
+                          />
+                        )}
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
@@ -391,23 +489,86 @@ export function NoteWizard({ initialNote }: NoteWizardProps) {
                         </div>
                       </div>
 
-                      <div className="flex justify-end pt-2">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          className="h-11 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                          onClick={() => removeItem(item.id)}
-                          disabled={items.length === 1}
-                        >
-                          <Trash2 aria-hidden="true" />
-                          Eliminar este concepto
-                        </Button>
-                      </div>
+                      {(() => {
+                        const found = item.inventoryItemId ? picked[item.inventoryItemId] : undefined
+                        const Availability = catalog?.RentalAvailability
+                        if (found?.kind === 'return' && Availability && rentOutDate) {
+                          return (
+                            <Availability
+                              itemId={found.id}
+                              quantity={item.quantity}
+                              from={rentOutDate}
+                              to={rentReturnDate && rentReturnDate >= rentOutDate ? rentReturnDate : rentOutDate}
+                              noteId={initialNote?.id}
+                            />
+                          )
+                        }
+                        // Al editar, lo que ya tomó esta nota no aparece como disponible
+                        if (!found || isEditing || item.quantity <= found.available) return null
+                        return (
+                          <p role="status" className="rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+                            Solo hay {found.available} {found.unit}.{' '}
+                            {found.kind === 'return'
+                              ? 'Si sale hoy, no alcanza.'
+                              : 'Se guarda igual y el artículo queda para contar.'}
+                          </p>
+                        )
+                      })()}
+
+                      {/* Con uno solo no hay qué quitar: la nota lleva al menos un concepto */}
+                      {items.length > 1 && (
+                        <div className="flex justify-end pt-2">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            className="h-11 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                            onClick={() => removeItem(item.id)}
+                          >
+                            <Trash2 aria-hidden="true" />
+                            Eliminar este concepto
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   </AccordionContent>
                 </AccordionItem>
               ))}
             </Accordion>
+
+            {hasRental && (
+              <fieldset className="space-y-3 border-b p-4 sm:p-5">
+                <legend className="sr-only">Fechas de la renta</legend>
+                <p className="text-sm font-semibold">La renta</p>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="rent-out">Sale</Label>
+                    <Input
+                      id="rent-out"
+                      type="date"
+                      value={rentOutDate}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => setRentOutDate(e.target.value)}
+                      className="h-11 bg-background text-base"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="rent-back">Regresa</Label>
+                    <Input
+                      id="rent-back"
+                      type="date"
+                      value={rentReturnDate}
+                      min={rentOutDate || undefined}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => setRentReturnDate(e.target.value)}
+                      className="h-11 bg-background text-base"
+                    />
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {rentOutDate && rentOutDate > localToday()
+                    ? 'Queda apartado: sale del inventario cuando marques que ya salió.'
+                    : 'Sale del inventario al guardar la nota.'}
+                </p>
+              </fieldset>
+            )}
 
             <div className="p-4 sm:p-5">
               <Button type="button" variant="outline" onClick={addItem} className="h-11 w-full border-dashed text-primary">
@@ -517,7 +678,7 @@ export function NoteWizard({ initialNote }: NoteWizardProps) {
       {/* Visor post-guardado */}
       <AppBottomSheet
         open={savedNote !== null}
-        onOpenChange={(o) => !o && router.push(routes.list)}
+        onOpenChange={(o) => !o && router.push(exitTo)}
         title={savedNote ? `${kindLabel(savedNote.status)} ${savedNote.folio}` : ''}
         footer={
           savedNote && (
@@ -530,7 +691,12 @@ export function NoteWizard({ initialNote }: NoteWizardProps) {
           )
         }
       >
-        {savedNote && <NoteCardPreview note={savedNote} />}
+        {savedNote && (
+          <div className="space-y-6">
+            <NoteCardPreview note={savedNote} />
+            {catalog?.NotePanel && <catalog.NotePanel note={savedNote} />}
+          </div>
+        )}
       </AppBottomSheet>
 
       {/* Confirmación al salir con datos sin guardar */}
@@ -540,7 +706,7 @@ export function NoteWizard({ initialNote }: NoteWizardProps) {
         title="¿Salir sin guardar?"
         description="Los datos que capturaste se perderán."
         confirmText="Sí, salir"
-        onConfirm={() => router.push(routes.list)}
+        onConfirm={() => router.push(exitTo)}
         isPending={false}
       />
     </div>

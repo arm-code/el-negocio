@@ -1,78 +1,130 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsEnum,
   IsNotEmpty,
   IsNumber,
-  IsObject,
   IsOptional,
-  IsPositive,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
-  IsInt,
   Min,
 } from 'class-validator';
+import { InventoryItemKind } from '../../enums/inventory-item-kind.enum';
 import { InventoryItemStatus } from '../../enums/inventory-item-status.enum';
-import { InventoryItemType } from '../../enums/inventory-item-type.enum';
+import { InventoryUnit } from '../../enums/inventory-unit.enum';
+
+const MAX_QUANTITY = 1_000_000_000;
+const MAX_PRICE = 10_000_000_000;
 
 export class CreateInventoryItemDto {
-  @ApiProperty({ example: 'Micrófono Shure SM58' })
+  @ApiProperty({ example: 'Cemento gris 50 kg' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
   name: string;
 
-  @ApiProperty({ example: 'MIC-SM58-001', description: 'Único por negocio (ownerId).' })
+  @ApiPropertyOptional({
+    example: '7501234567890',
+    description: 'Código propio o de barras. Opcional; único por negocio.',
+  })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MaxLength(100)
-  sku: string;
+  sku?: string;
 
-  @ApiProperty({ enum: InventoryItemType })
-  @IsEnum(InventoryItemType)
-  type: InventoryItemType;
+  @ApiPropertyOptional({
+    enum: InventoryItemKind,
+    default: InventoryItemKind.SELL,
+  })
+  @IsOptional()
+  @IsEnum(InventoryItemKind)
+  kind?: InventoryItemKind;
 
-  @ApiProperty({ example: 'uuid-de-la-categoria' })
+  @ApiPropertyOptional({
+    default: false,
+    description: 'Cada pieza lleva número de serie.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  hasSerials?: boolean;
+
+  @ApiPropertyOptional({ enum: InventoryUnit, default: InventoryUnit.PIECE })
+  @IsOptional()
+  @IsEnum(InventoryUnit)
+  unit?: InventoryUnit;
+
+  @ApiPropertyOptional({ example: 'uuid-de-la-categoria' })
+  @IsOptional()
   @IsUUID()
-  categoryId: string;
+  categoryId?: string | null;
 
-  @ApiPropertyOptional({ enum: InventoryItemStatus, default: InventoryItemStatus.AVAILABLE })
+  @ApiPropertyOptional({
+    enum: InventoryItemStatus,
+    default: InventoryItemStatus.AVAILABLE,
+  })
   @IsOptional()
   @IsEnum(InventoryItemStatus)
   status?: InventoryItemStatus;
 
-  @ApiPropertyOptional({ example: 'uuid-de-la-ubicacion' })
-  @IsOptional()
-  @IsUUID()
-  locationId?: string;
-
-  @ApiPropertyOptional({ example: 350.00, description: 'Precio de renta por unidad.' })
-  @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @IsPositive()
-  @Type(() => Number)
-  rentPrice?: number;
-
-  @ApiPropertyOptional({ example: 4500.00, description: 'Precio de venta.' })
-  @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @IsPositive()
-  @Type(() => Number)
-  salePrice?: number;
-
   @ApiPropertyOptional({
-    example: { color: 'negro', material: 'aluminio' },
-    description: 'Atributos dinámicos según la categoría.',
+    example: 180,
+    description: 'Lo que le cuesta al negocio. Solo administradores.',
   })
   @IsOptional()
-  @IsObject()
-  attributes?: Record<string, unknown>;
-
-  @ApiPropertyOptional({ example: 10, description: 'Stock inicial al crear el ítem.' })
-  @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(MAX_PRICE)
+  @Type(() => Number)
+  costPrice?: number | null;
+
+  @ApiPropertyOptional({ example: 230, description: 'Precio de venta.' })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(MAX_PRICE)
+  @Type(() => Number)
+  salePrice?: number | null;
+
+  @ApiPropertyOptional({
+    example: 35,
+    description: 'Precio de renta. Solo en lo que sale y regresa.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(MAX_PRICE)
+  @Type(() => Number)
+  rentPrice?: number | null;
+
+  @ApiPropertyOptional({
+    example: 10,
+    description: 'Debajo de esta cantidad conviene resurtir.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0)
+  @Max(MAX_QUANTITY)
+  @Type(() => Number)
+  minStock?: number | null;
+
+  @ApiPropertyOptional({
+    example: 25,
+    description: 'Lo que hay al darlo de alta.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0)
+  @Max(MAX_QUANTITY)
   @Type(() => Number)
   initialStock?: number;
+
+  @ApiPropertyOptional({
+    description: 'Dónde está lo que hay al darlo de alta.',
+  })
+  @IsOptional()
+  @IsUUID()
+  initialLocationId?: string;
 }

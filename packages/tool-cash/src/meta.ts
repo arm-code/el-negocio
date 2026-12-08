@@ -6,6 +6,6 @@ export const cashMeta = {
   title: 'Entradas y salidas',
   /** Para menús angostos, como la barra inferior del celular. */
   shortTitle: 'Caja',
-  description: 'Anota lo que entra y lo que sale de tu negocio',
+  description: 'Anota el dinero que entra y sale de tu negocio',
   icon: Wallet,
 } as const

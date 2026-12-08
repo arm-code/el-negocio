@@ -39,7 +39,7 @@ export default function CategoriesTab() {
       ) : categories.length === 0 ? (
         <EmptyState
           title="Aún no tienes categorías"
-          description="Crea algunas como Sillas, Mesas o Mantelería para ordenar tus artículos."
+          description="Crea algunas como Abarrotes, Herramienta o Papelería para ordenar tus artículos. Son opcionales."
           action={
             <Button className={TOUCH} onClick={() => openForm(null)}>
               <Plus aria-hidden />
@@ -52,7 +52,6 @@ export default function CategoriesTab() {
           <Card className="gap-0 overflow-hidden py-0">
             <ul className="divide-y">
               {categories.map((category) => {
-                const count = category.attributes?.length ?? 0
                 return (
                   <li key={category.id}>
                     <Button
@@ -66,11 +65,6 @@ export default function CategoriesTab() {
                     >
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[15px] font-medium text-foreground">{category.name}</p>
-                        {count > 0 && (
-                          <p className="truncate text-sm text-muted-foreground">
-                            {count} {count === 1 ? 'característica' : 'características'}
-                          </p>
-                        )}
                       </div>
                       <ChevronRight className="size-4 shrink-0 text-muted-foreground/60" aria-hidden />
                     </Button>

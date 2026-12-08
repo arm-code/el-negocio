@@ -40,7 +40,7 @@ export function ChargeSection({ event }: { event: AgendaEvent }) {
         <Row label="Cobrado" value={formatCurrency(paid)} />
         {event.total !== undefined && !cancelled && (
           <Row
-            label={due > 0 ? 'Falta' : 'Pagado'}
+            label={due > 0 ? 'Por cobrar' : 'Pagado'}
             value={due > 0 ? formatCurrency(due) : '✓'}
             className={cn('font-semibold', due > 0 ? 'text-destructive' : 'text-success')}
           />
@@ -73,7 +73,7 @@ export function ChargeSection({ event }: { event: AgendaEvent }) {
           canAdd && (
             <Button variant="outline" className={cn(TOUCH, 'w-full')} onClick={() => setCapturing(true)}>
               <Banknote aria-hidden="true" />
-              Anotar un pago
+              {addLabel(event.total, paid)}
             </Button>
           )
         ))}
@@ -89,6 +89,15 @@ export function ChargeSection({ event }: { event: AgendaEvent }) {
       )}
     </DetailSection>
   )
+}
+
+/**
+ * El mismo botón sirve para el anticipo, otro abono o liquidar: el texto dice cuál toca
+ * sin dar a entender que solo acepta una de las tres.
+ */
+function addLabel(total: number | undefined, paid: number): string {
+  if (total === undefined) return 'Anotar un pago'
+  return paid > 0 ? 'Anotar otro abono o liquidar' : 'Anotar anticipo o pago completo'
 }
 
 function Row({ label, value, className }: { label: string; value: string; className?: string }) {

@@ -489,6 +489,125 @@ los activa en cada dispositivo, en `/avisos`.
   antes de mandarlo, así sale una sola vez, también si se reinicia.
 - Migración `1755600000000`. El correo queda para una fase futura.
 
+### Fase 11 — Inventario para cualquier negocio (solo `os`)
+
+El inventario nació para rentar mobiliario; ahora sirve igual a una tienda, una ferretería o
+una escuela. Toma lo que la gente valora de Sortly (alta rápida, foto, aviso de pocas
+piezas), Loyverse (unidades, costo) y Booqable (lo que se renta sale y regresa).
+
+| Tema | Decisión |
+| --- | --- |
+| Tipo de artículo | La pregunta "¿Qué pasa con él?": se vende, se usa y se acaba, o sale y regresa. "Rentado" pasa a "Fuera" (rentado o prestado) |
+| Alta | Solo el nombre es obligatorio. Código, categoría, foto, costo y mínimo son opcionales |
+| Cantidades | Con unidad (piezas, kilos, litros, metros, cajas…). Piezas, cajas, paquetes y pares solo enteros; las demás, hasta 3 decimales |
+| Dónde está | Existencias por ubicación (`item_stock_inv`); el resumen del artículo se recalcula de ahí en cada movimiento |
+| Movimientos | Llegó, salió, cambió de lugar, conteo, se rentó o prestó, regresó. Lo apartado no se puede sacar |
+| Costo y ganancia | Solo administradores: el API no se los manda al empleado ni le acepta cambiarlos. Una entrada con costo actualiza el costo del artículo |
+| Código de barras | Con la cámara del celular (`@zxing/browser`, funciona también en iPhone); se puede escribir a mano |
+| Carga inicial | Desde Excel en Ajustes de inventario, solo administradores. Vista previa con los renglones por corregir; todo o nada, y lo repetido no se vuelve a cargar |
+| Se quitó | Campos extra por categoría, tipo de ubicación, "servicio" como artículo y las páginas viejas de `gestion-productos` |
+
+- Migración `1755700000000`: lo que tenía precio de renta (o estaba rentado) queda como
+  "sale y regresa"; las existencias pasan a su ubicación. Probada de ida y de regreso.
+- Fases que siguen: aviso de pocas piezas en el celular y pantalla de conteo; descontar
+  desde las notas de venta; disponibilidad por fecha con la Agenda.
+
+### Fase 12 — Inventario fácil para negocios pequeños (solo `os`)
+
+Todo empieza desde el artículo. Diseño completo en `docs/DISENO-INVENTARIO-FASE-2.md`.
+
+| Tema | Decisión |
+| --- | --- |
+| Movimientos | Ya no hay pestaña: los botones del artículo dependen de su tipo (Llegó, Se vendió, Se usó, Prestar o rentar, Regresó, Corregir cantidad, Cambiar de lugar) |
+| Préstamos | Tabla `loans_inv`: a quién (texto libre con sugerencias), cuántos, cuándo regresa. El regreso puede ser parcial y anotar lo que no regresó (movimiento `lost`) |
+| Lo que está fuera | Página `/tools/inventario/fuera`, agrupada por persona, vencidos primero, con "Regresó todo" |
+| Historial | Página `/tools/inventario/historial` con periodo, qué pasó y quién lo anotó (este último solo administradores) |
+| Lista | Accesos rápidos con conteo (Por acabarse, Agotados, Fuera, Vencidos), categoría, orden; tabla en computadora |
+| Ubicaciones | Se llaman "Lugares" |
+| Corregir cantidad | La puede usar el empleado; pide motivo |
+
+- Migración `1755800000000`: lo que ya estaba fuera queda como préstamo "Sin anotar".
+  Probada de ida y de regreso.
+- Siguen: por surtir y llegada de varios artículos, modo conteo, aviso de vencidos en el
+  celular; descontar desde las notas de venta; disponibilidad por fecha.
+
+### Fase 13 — Las notas mueven el inventario (solo `os`)
+
+Diseño en `docs/DISENO-INVENTARIO-FASE-4.md` (fase 4 del inventario).
+
+| Tema | Decisión |
+| --- | --- |
+| Agenda | No lleva artículos. El inventario se mueve solo con notas; el evento se liga a una nota |
+| Concepto | Se escoge del inventario (buscando o con la cámara) o queda libre. Al escogerlo se llena el precio |
+| Cotización | No toca el inventario. Al volverla nota se aplica |
+| Se vende o se acaba | Se descuenta al guardar. Si no alcanza, se guarda igual, queda en 0 y el artículo pide contar ("Por contar") |
+| Sale y regresa | Renta a nombre del cliente. Si sale hoy, sale al guardar; si sale otro día, queda "Por entregar" con el botón "Ya salieron". No deja rentar más de lo que hay |
+| Fechas de la renta | Propias de la nota; al ligarla a un evento toman la fecha del evento si aún no sale |
+| Editar, volver a cotización, borrar | Se aplica solo la diferencia; lo ya regresado no se puede quitar |
+| Paquete de notas | Recibe un catálogo opcional (`ItemCatalog`). El toolbox no lo da y su pantalla no cambia |
+
+- Migración `1755900000000`. Probada de ida y de regreso. Las notas viejas quedan con
+  conceptos libres.
+- Sigue: disponibilidad por fecha ("¿tengo 24 sillas libres el 14?").
+
+### Fase 14 — ¿Cuántos tengo libres ese día? (solo `os`)
+
+Diseño en `docs/DISENO-INVENTARIO-FASE-5.md` (fase 5 del inventario). Sin migración: se
+calcula de las rentas que ya existen.
+
+| Tema | Decisión |
+| --- | --- |
+| Qué cuenta | Solo artículos que salen y regresan. Libres = total − rentas que tocan ese día |
+| Día de regreso | Cuenta como ocupado |
+| Atrasado | Lo que no ha regresado sigue ocupado hasta que regrese |
+| Apartar de más a futuro | Se guarda igual, con aviso de cuántos faltan y quién los tiene |
+| Nota | Bajo cada concepto que se renta dice si alcanzan esas fechas |
+| Agenda | Al ligar una nota al evento avisa si faltan |
+| Artículo | Tira con los próximos 7 días; al tocar un día dice quién los tiene |
+
+- API: `GET inventory/availability` (hasta 50 artículos, rango de hasta 92 días) y
+  `GET inventory/availability/note/:noteId`.
+- Paquete de notas: ranura opcional `RentalAvailability` en el catálogo.
+
+### Fase 15 — Surtir, contar y avisar (solo `os`)
+
+Diseño en `docs/DISENO-INVENTARIO-FASE-3.md` (fase 3 del inventario). Sin migración.
+
+| Tema | Decisión |
+| --- | --- |
+| Por surtir | Lista que se arma sola: lo que llegó a su aviso o se acabó. Sugiere llegar al doble del aviso; se cambia o se quita. Se comparte por WhatsApp |
+| Lo que se renta | Pide surtir solo si todo lo que se tiene (incluido lo de fuera) llega al aviso |
+| Llegó mercancía | Varios artículos de una vez, buscando o con la cámara; entran todos o ninguno |
+| Conteo | Todo, una categoría, un lugar o "Por contar". Al final solo lo que no cuadra. Lo no contado no se toca |
+| Venta durante el conteo | Se corrige solo la diferencia encontrada, no se pisa la venta |
+| A medias | Por surtir, Llegó mercancía y el conteo se guardan en el celular hasta terminar |
+| Aviso de la mañana | A todo el equipo, sin dinero: vencidas, regresan hoy, por entregar y por surtir |
+
+- API: `GET inventory/restock`, `POST inventory/restock/receive`, `GET inventory/counts/sheet`
+  y `POST inventory/counts`. El resumen trae `restock`.
+- El aviso usa el mismo control que los de la agenda (`inventory:<fecha>`), una vez al día.
+
+### Fase 16 — Ligar la nota de un evento sin fricción (solo `os`)
+
+El selector con todas las notas se volvió ruidoso. Decisiones de Alexis (2026-12-08): una
+nota se liga a un solo evento, y se puede crear la nota desde el evento.
+
+| Tema | Decisión |
+| --- | --- |
+| Sin nota | "Ligar nota" (buscador) y "Crear nota" (con los datos del evento) |
+| Buscador | Por folio, cliente o teléfono, en el servidor, de 20 en 20 |
+| Sugeridas | Hasta 5: mismo cliente o teléfono, renta a ±3 días del evento, o de los últimos 30 días |
+| Ya ligada a otro | Se ve apagada con "Ligada a …"; el API también lo rechaza |
+| Con nota | Tarjeta con folio, cliente, total y fechas de renta: Abrir, Cambiar, Quitar |
+| Crear nota | Empieza con cliente, teléfono, dirección y fecha del evento; queda ligada al guardar y vuelve al evento |
+
+- El buscador va dentro del detalle del evento, no en otra hoja: el detalle es una hoja del
+  paquete de la agenda y otra encima no deja escribir (cada una atrapa el foco).
+- API: `GET sales-notes/suggestions?eventId=`; el listado trae `eventName` y busca por
+  teléfono.
+- Paquetes: `NoteWizard` acepta `draft`, `onCreated` y `exitHref`; `AgendaHome` acepta
+  `openEventId` (`/tools/eventos?evento=<id>`).
+
 ## 7. Cuidados
 
 - Servidor de pruebas con CPU viejo: mantener `IMAGE_OPTIMIZATION=false`.

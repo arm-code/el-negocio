@@ -1,5 +1,13 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsNumber, IsString, MaxLength, Min } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 export class CreateSalesNoteItemDto {
   @ApiProperty({
@@ -28,4 +36,12 @@ export class CreateSalesNoteItemDto {
   @IsNumber({}, { message: 'unitPrice debe ser un número.' })
   @Min(0, { message: 'unitPrice debe ser mayor o igual a 0.' })
   unitPrice: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Artículo del inventario. Si viene, la nota lo descuenta o lo renta; si no, es un concepto libre.',
+  })
+  @IsOptional()
+  @IsUUID('4', { message: 'inventoryItemId debe ser un UUID válido.' })
+  inventoryItemId?: string | null;
 }

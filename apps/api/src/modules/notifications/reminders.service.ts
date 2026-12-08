@@ -9,12 +9,21 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, LessThan, Repository } from 'typeorm';
+import { In, IsNull, LessThan, Repository } from 'typeorm';
 import { BusinessesService } from '../businesses/businesses.service';
 import { BusinessEvent } from '../events/entities/business-event.entity';
 import { EventStatus } from '../events/enums/event-status.enum';
+import { InventoryItem } from '../inventory/entities/inventory-item.entity';
+import { InventoryLoan } from '../inventory/entities/inventory-loan.entity';
+import { RESTOCK_SQL } from '../inventory/utils/stock-take';
 import { SentReminder } from './entities/sent-reminder.entity';
-import { addDays, dailyMessage, soonMessage } from './messages';
+import {
+  addDays,
+  dailyMessage,
+  InventoryMorning,
+  inventoryMessage,
+  soonMessage,
+} from './messages';
 import { NotificationsService } from './notifications.service';
 import { isDailyTime, isSoon, localTime, minutesUntil } from './schedule';
 
@@ -37,6 +46,10 @@ export class RemindersService
     private readonly notifications: NotificationsService,
     private readonly businesses: BusinessesService,
     private readonly config: ConfigService,
+    @InjectRepository(InventoryLoan)
+    private readonly loans: Repository<InventoryLoan>,
+    @InjectRepository(InventoryItem)
+    private readonly items: Repository<InventoryItem>,
   ) {}
 
   onApplicationBootstrap() {
@@ -90,6 +103,13 @@ export class RemindersService
       });
     }
 
+    if (isDailyTime(now) && (await this.claim(`inventory:${now.date}`))) {
+      const message = inventoryMessage(
+        await this.inventoryMorning(businessId, now.date),
+      );
+      if (message) await this.notifications.notifyTeam(businessId, message);
+    }
+
     for (const event of upcoming) {
       if (!event.eventDate || !event.eventTime) continue;
       const minutes = minutesUntil(now, event.eventDate, event.eventTime);
@@ -104,6 +124,48 @@ export class RemindersService
     }
   }
 
+  /** Lo que hay que atender hoy del inventario. */
+  private async inventoryMorning(
+    businessId: string,
+    today: string,
+  ): Promise<InventoryMorning> {
+    const open = await this.loans.find({
+      where: { businessId, closedAt: IsNull() },
+    });
+    const dueToday = new Set<string>();
+    const overdue = new Map<string, number>();
+    const toDeliver = new Set<string>();
+    for (const loan of open) {
+      if (!loan.deliveredAt) {
+        if (loan.outDate && loan.outDate <= today) {
+          toDeliver.add(loan.noteId ?? loan.id);
+        }
+        continue;
+      }
+      if (!loan.dueDate) continue;
+      if (loan.dueDate === today) dueToday.add(loan.party);
+      if (loan.dueDate < today) {
+        const days = daysLate(loan.dueDate, today);
+        overdue.set(loan.party, Math.max(days, overdue.get(loan.party) ?? 0));
+      }
+    }
+    const restock = await this.items
+      .createQueryBuilder('item')
+      .where('item.businessId = :businessId AND item.isActive = true', {
+        businessId,
+      })
+      .andWhere(RESTOCK_SQL)
+      .getCount();
+    return {
+      dueToday: [...dueToday],
+      overdue: [...overdue]
+        .map(([party, days]) => ({ party, days }))
+        .sort((a, b) => b.days - a.days),
+      toDeliver: toDeliver.size,
+      restock,
+    };
+  }
+
   /** Aparta un recordatorio; `false` si ya se había mandado. */
   private async claim(key: string): Promise<boolean> {
     const result = await this.sent
@@ -116,3 +178,9 @@ export class RemindersService
     return (result.raw as unknown[]).length > 0;
   }
 }
+
+const daysLate = (from: string, to: string) =>
+  Math.round(
+    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
+      86_400_000,
+  );
