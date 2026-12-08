@@ -178,9 +178,15 @@ export const inventarioApi = {
     return res.data;
   },
 
-  /** Regresó todo lo que tenía una persona. */
-  returnAllLoans: async (party: string): Promise<{ returned: number }> => {
-    const res = await axiosInstance.post<{ returned: number }>(`${PREFIX}/loans/return-all`, { party });
+  /** Regresó todo lo que tenía una persona, o todo lo de una nota. */
+  returnAllLoans: async (by: { party?: string; noteId?: string }): Promise<{ returned: number }> => {
+    const res = await axiosInstance.post<{ returned: number }>(`${PREFIX}/loans/return-all`, by);
+    return res.data;
+  },
+
+  /** Ya salió lo que una nota tenía por entregar. */
+  deliverNote: async (noteId: string): Promise<{ delivered: number }> => {
+    const res = await axiosInstance.post<{ delivered: number }>(`${PREFIX}/loans/deliver`, { noteId });
     return res.data;
   },
 };

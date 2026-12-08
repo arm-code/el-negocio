@@ -11,6 +11,8 @@ export interface NoteItem {
   description: string
   quantity: number
   unitPrice: number
+  /** Artículo del catálogo (inventario) de este concepto; si falta, es un concepto libre. */
+  inventoryItemId?: string
 }
 
 export type NoteStatus = 'quote' | 'issued'
@@ -24,6 +26,9 @@ export interface Note {
   ivaRate: number // ej. 0.16
   notes?: string
   status: NoteStatus
+  /** Cuándo sale y regresa lo que se renta (YYYY-MM-DD). Solo con catálogo. */
+  rentOutDate?: string
+  rentReturnDate?: string
   createdAt: string // ISO
   updatedAt?: string // ISO
 }

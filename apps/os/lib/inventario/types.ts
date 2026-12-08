@@ -83,6 +83,8 @@ export interface InventoryItem {
   rentPrice: number | null;
   minStock: number | null;
   lowStock: boolean;
+  /** Se vendió más de lo que había: hay que contar y corregir. */
+  needsCount: boolean;
   photoUrl: string | null;
   stock: InventoryStock;
   locations: InventoryStockByLocation[];
@@ -121,7 +123,7 @@ export interface InventoryItemsQueryParams {
   kind?: InventoryItemKind;
   isActive?: boolean;
   /** `low`: ya llegó a "avísame cuando queden"; `empty`: no queda nada disponible. */
-  stock?: 'low' | 'empty';
+  stock?: 'low' | 'empty' | 'review';
   sortBy?: string;
   sortOrder?: 'ASC' | 'DESC';
 }
@@ -135,6 +137,10 @@ export interface InventorySummary {
   /** Préstamos abiertos. */
   out: number;
   overdue: number;
+  /** Rentas de notas que todavía no salen. */
+  pending: number;
+  /** Se vendió más de lo que había: hay que contar. */
+  review: number;
   /** Lo que vale el inventario a costo; solo llega a los administradores. */
   value?: number;
 }
@@ -161,6 +167,9 @@ export interface InventoryMovement {
   loanId: string | null;
   /** A quién se prestó o rentó. */
   party: string | null;
+  /** La nota de venta que lo hizo. */
+  noteId: string | null;
+  noteFolio: string | null;
   snapshotStockBefore: InventoryStock;
   snapshotStockAfter: InventoryStock;
   createdAt: string;
@@ -183,6 +192,8 @@ export interface InventoryMovementsQueryParams {
   type?: InventoryMovementType;
   /** Solo lo que registró esta persona. */
   userId?: string;
+  /** Solo lo que movió esta nota de venta. */
+  noteId?: string;
   /** Fecha y hora ISO. */
   startDate?: string;
   endDate?: string;
@@ -212,6 +223,12 @@ export interface InventoryLoan {
   createdByName: string | null;
   createdAt: string;
   closedAt: string | null;
+  /** Ya salió; si no, está por entregar. */
+  delivered: boolean;
+  /** Cuándo debe salir (lo que está por entregar). */
+  outDate: string | null;
+  noteId: string | null;
+  noteFolio: string | null;
 }
 
 export interface CreateInventoryLoanDto {
@@ -233,9 +250,11 @@ export interface ReturnInventoryLoanDto {
 export interface InventoryLoansQueryParams {
   page?: number;
   limit?: number;
-  status?: 'open' | 'closed' | 'all';
+  /** open: fuera. pending: por entregar. active: fuera o por entregar. */
+  status?: 'open' | 'pending' | 'active' | 'closed' | 'all';
   overdue?: boolean;
   itemId?: string;
+  noteId?: string;
   search?: string;
 }
 
