@@ -283,3 +283,40 @@ export interface PaginatedInventoryResponse<T> {
   items: T[];
   meta: PaginatedMeta;
 }
+
+// ─── Libres por fecha ────────────────────────────────────────────────────────
+
+export interface AvailabilityBooking {
+  loanId: string;
+  party: string;
+  noteId: string | null;
+  noteFolio: string | null;
+  quantity: number;
+  /** Primer y último día que ocupa; `to` null = hasta que regrese. */
+  from: string;
+  to: string | null;
+  delivered: boolean;
+  /** Ya salió, pasó su fecha y no ha regresado. */
+  overdue: boolean;
+  dueDate: string | null;
+}
+
+export interface ItemAvailability {
+  itemId: string;
+  itemName: string;
+  unit: InventoryUnit;
+  total: number;
+  /** Libres el día con menos del rango. */
+  free: number;
+  tightest: string;
+  days: { date: string; free: number }[];
+  bookings: AvailabilityBooking[];
+}
+
+export interface NoteAvailability {
+  noteId: string;
+  from: string;
+  to: string;
+  past: boolean;
+  lines: (ItemAvailability & { wanted: number; shortage: number })[];
+}

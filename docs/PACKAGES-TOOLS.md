@@ -550,6 +550,25 @@ Diseño en `docs/DISENO-INVENTARIO-FASE-4.md` (fase 4 del inventario).
   conceptos libres.
 - Sigue: disponibilidad por fecha ("¿tengo 24 sillas libres el 14?").
 
+### Fase 14 — ¿Cuántos tengo libres ese día? (solo `os`)
+
+Diseño en `docs/DISENO-INVENTARIO-FASE-5.md` (fase 5 del inventario). Sin migración: se
+calcula de las rentas que ya existen.
+
+| Tema | Decisión |
+| --- | --- |
+| Qué cuenta | Solo artículos que salen y regresan. Libres = total − rentas que tocan ese día |
+| Día de regreso | Cuenta como ocupado |
+| Atrasado | Lo que no ha regresado sigue ocupado hasta que regrese |
+| Apartar de más a futuro | Se guarda igual, con aviso de cuántos faltan y quién los tiene |
+| Nota | Bajo cada concepto que se renta dice si alcanzan esas fechas |
+| Agenda | Al ligar una nota al evento avisa si faltan |
+| Artículo | Tira con los próximos 7 días; al tocar un día dice quién los tiene |
+
+- API: `GET inventory/availability` (hasta 50 artículos, rango de hasta 92 días) y
+  `GET inventory/availability/note/:noteId`.
+- Paquete de notas: ranura opcional `RentalAvailability` en el catálogo.
+
 ## 7. Cuidados
 
 - Servidor de pruebas con CPU viejo: mantener `IMAGE_OPTIMIZATION=false`.

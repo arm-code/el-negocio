@@ -66,6 +66,17 @@ export interface ItemCatalog {
     onOpenChange: (open: boolean) => void
     onDetected: (code: string) => void
   }>
+  /**
+   * Cuántos quedan libres en las fechas de la renta; se muestra bajo cada concepto que
+   * sale y regresa. `noteId`: la nota que se edita, para no contarse a sí misma.
+   */
+  RentalAvailability?: ComponentType<{
+    itemId: string
+    quantity: number
+    from: string
+    to: string
+    noteId?: string
+  }>
   /** Lo que la nota movió en el catálogo; se muestra en el detalle de la nota. */
   NotePanel?: ComponentType<{ note: Note }>
 }

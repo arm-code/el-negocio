@@ -184,3 +184,30 @@ export function outLabel(outDate: string | null): string {
   if (days === 1) return 'sale mañana'
   return `sale ${(days <= 6 ? weekdayFmt : longFmt).format(date).replace(/\./g, '')}`
 }
+
+/** "hoy", "mañana", "sáb 14", "lun 5 ene". Para fechas próximas. */
+export function dayLabel(date: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(date)
+  if (!m) return date
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const days = Math.round((d.getTime() - today.getTime()) / 86_400_000)
+  if (days === 0) return 'hoy'
+  if (days === 1) return 'mañana'
+  return (Math.abs(days) <= 6 ? weekdayFmt : longFmt).format(d).replace(/\./g, '')
+}
+
+/** "el sáb 14" o "del sáb 14 al dom 15". */
+export function rangeLabel(from: string, to: string): string {
+  if (from === to) return `${dayLabel(from) === 'hoy' || dayLabel(from) === 'mañana' ? '' : 'el '}${dayLabel(from)}`
+  return `del ${dayLabel(from)} al ${dayLabel(to)}`
+}
+
+/** YYYY-MM-DD local, `days` después de hoy. */
+export function localDate(days = 0): string {
+  const d = new Date()
+  d.setDate(d.getDate() + days)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}

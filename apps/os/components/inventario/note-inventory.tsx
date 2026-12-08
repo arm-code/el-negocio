@@ -11,6 +11,7 @@ import type { CatalogItem, ItemCatalog, Note } from '@el-negocio/tool-sales-note
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { BarcodeScanner } from '@/components/inventario/BarcodeScanner'
+import { RentalAvailabilityHint } from '@/components/inventario/Availability'
 import { inventarioApi } from '@/lib/inventario/api'
 import { dueLabel, formatQuantity, outLabel } from '@/lib/inventario/labels'
 import type { InventoryItem, InventoryLoan } from '@/lib/inventario/types'
@@ -51,6 +52,8 @@ export const inventoryCatalog: ItemCatalog = {
   Scanner: ({ open, onOpenChange, onDetected }) => (
     <BarcodeScanner open={open} onOpenChange={onOpenChange} onDetected={onDetected} title="Escanear artículo" />
   ),
+
+  RentalAvailability: RentalAvailabilityHint,
 
   NotePanel: NoteInventoryPanel,
 }

@@ -458,6 +458,18 @@ export function NoteWizard({ initialNote }: NoteWizardProps) {
 
                       {(() => {
                         const found = item.inventoryItemId ? picked[item.inventoryItemId] : undefined
+                        const Availability = catalog?.RentalAvailability
+                        if (found?.kind === 'return' && Availability && rentOutDate) {
+                          return (
+                            <Availability
+                              itemId={found.id}
+                              quantity={item.quantity}
+                              from={rentOutDate}
+                              to={rentReturnDate && rentReturnDate >= rentOutDate ? rentReturnDate : rentOutDate}
+                              noteId={initialNote?.id}
+                            />
+                          )
+                        }
                         // Al editar, lo que ya tomó esta nota no aparece como disponible
                         if (!found || isEditing || item.quantity <= found.available) return null
                         return (

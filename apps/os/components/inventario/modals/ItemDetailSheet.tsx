@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MovementRow } from '@/components/inventario/MovementList'
+import { AvailabilityStrip } from '@/components/inventario/Availability'
 import { actionLabel, type ItemAction } from '@/components/inventario/modals/ItemActionSheet'
 import { formatCurrency } from '@/lib/format'
 import { useAuth } from '@/lib/auth'
@@ -245,6 +246,13 @@ export default function ItemDetailSheet({
                 })}
               </ul>
             )}
+          </DetailSection>
+        )}
+
+        {/* Cuántos quedan libres por día */}
+        {isReturn && item.stock.total > 0 && (
+          <DetailSection title="Libres los próximos días">
+            <AvailabilityStrip itemId={item.id} unit={item.unit} />
           </DetailSection>
         )}
 
