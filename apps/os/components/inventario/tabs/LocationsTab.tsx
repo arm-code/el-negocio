@@ -5,7 +5,6 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, Plus } from 'lucide-react'
 import { inventarioApi } from '@/lib/inventario/api'
-import { LOCATION_TYPE_LABEL } from '@/lib/inventario/labels'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -65,9 +64,6 @@ export default function LocationsTab() {
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[15px] font-medium text-foreground">{location.name}</p>
-                      <p className="truncate text-sm text-muted-foreground">
-                        {LOCATION_TYPE_LABEL[location.type] ?? 'Ubicación'}
-                      </p>
                     </div>
                     <ChevronRight className="size-4 shrink-0 text-muted-foreground/60" aria-hidden />
                   </Button>

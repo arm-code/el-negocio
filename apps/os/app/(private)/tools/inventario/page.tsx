@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useAuth } from '@/lib/auth'
 import ItemsTab from '@/components/inventario/tabs/ItemsTab'
 import MovementsTab from '@/components/inventario/tabs/MovementsTab'
 
@@ -29,7 +30,7 @@ export default function InventarioPage() {
     <div className="space-y-8 pb-28 sm:pb-8">
       <PageHeader
         title="Inventario"
-        description="Lo que tienes y dónde está."
+        description="Lo que tienes, cuánto queda y dónde está."
         // En móvil el engrane queda arriba a la derecha, no debajo del título
         className="flex-row items-start justify-between"
         action={<SettingsMenu />}
@@ -61,6 +62,7 @@ export default function InventarioPage() {
 }
 
 function SettingsMenu() {
+  const { isAdmin } = useAuth()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -81,6 +83,11 @@ function SettingsMenu() {
         <DropdownMenuItem asChild className="min-h-11 rounded-lg text-[15px]">
           <Link href="/tools/inventario/ubicaciones">Ubicaciones</Link>
         </DropdownMenuItem>
+        {isAdmin && (
+          <DropdownMenuItem asChild className="min-h-11 rounded-lg text-[15px]">
+            <Link href="/tools/inventario/importar">Cargar desde Excel</Link>
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

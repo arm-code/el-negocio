@@ -85,7 +85,7 @@ export function navFor(isAdmin: boolean): NavItem[] {
 }
 
 // El API es quien de verdad lo impide; esto evita enseñar pantallas que fallarían
-const ADMIN_PATHS = ['/tools/finanzas', '/configuracion', '/equipo', '/gestion-productos']
+const ADMIN_PATHS = ['/tools/finanzas', '/configuracion', '/equipo', '/tools/inventario/importar']
 
 export function isAdminPath(pathname: string): boolean {
     return ADMIN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))

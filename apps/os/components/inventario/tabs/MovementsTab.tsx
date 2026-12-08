@@ -6,6 +6,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { Loader2, Plus } from 'lucide-react'
 import { inventarioApi } from '@/lib/inventario/api'
 import { describeDate, parseDate, toLocalDateInput } from '@/lib/display'
+import { formatQuantity } from '@/lib/inventario/labels'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -18,23 +19,28 @@ import type { InventoryMovement, InventoryMovementType } from '@/lib/inventario/
 const PAGE_SIZE = 30
 
 const TYPE_LABEL: Record<InventoryMovementType, string> = {
-  in: 'Entrada',
-  out: 'Salida',
-  transfer: 'Traspaso',
-  adjustment: 'Ajuste',
+  in: 'Llegó',
+  out: 'Salió',
+  transfer: 'Cambió de lugar',
+  adjustment: 'Conteo',
+  checkout: 'Se rentó o prestó',
+  checkin: 'Regresó',
 }
 
 /* ─── Presentación ──────────────────────────────────────────────────────── */
 
 /** Cantidad con signo: solo las entradas se destacan, igual que en Finanzas. */
 function quantityOf(mov: InventoryMovement): { text: string; positive: boolean } {
+  const amount = formatQuantity(mov.quantity, mov.itemUnit)
   switch (mov.type) {
     case 'in':
-      return { text: `+${mov.quantity}`, positive: true }
+    case 'checkin':
+      return { text: `+${amount}`, positive: true }
     case 'out':
-      return { text: `−${mov.quantity}`, positive: false }
+    case 'checkout':
+      return { text: `−${amount}`, positive: false }
     default:
-      return { text: String(mov.quantity), positive: false }
+      return { text: amount, positive: false }
   }
 }
 
@@ -47,8 +53,8 @@ function subtitleOf(mov: InventoryMovement): string {
     return `${label} · ${mov.originLocationName ?? '—'} → ${mov.destinationLocationName ?? '—'}`
   }
   if (mov.type === 'adjustment') {
-    const after = mov.snapshotStockAfter?.total
-    return [label, typeof after === 'number' ? `Quedó en ${after}` : reason].filter(Boolean).join(' · ')
+    const place = mov.originLocationName ? `en ${mov.originLocationName}` : ''
+    return [label, place, reason].filter(Boolean).join(' · ')
   }
   return [label, reason].filter(Boolean).join(' · ')
 }
@@ -98,7 +104,7 @@ export default function MovementsTab() {
       <div className="hidden justify-end sm:flex">
         <Button className={TOUCH} onClick={() => setIsCreateOpen(true)}>
           <Plus aria-hidden />
-          Nuevo movimiento
+          Registrar movimiento
         </Button>
       </div>
 
@@ -110,11 +116,11 @@ export default function MovementsTab() {
         ) : movements.length === 0 ? (
           <EmptyState
             title="Aún no hay movimientos"
-            description="Aquí verás cada entrada, salida o traspaso de tus artículos."
+            description="Aquí verás lo que llega, sale, se mueve o se cuenta."
             action={
               <Button className={TOUCH} onClick={() => setIsCreateOpen(true)}>
                 <Plus aria-hidden />
-                Nuevo movimiento
+                Registrar movimiento
               </Button>
             }
           />
@@ -173,8 +179,8 @@ export default function MovementsTab() {
 
       <MobileFab
         onClick={() => setIsCreateOpen(true)}
-        aria-label="Nuevo movimiento"
-        title="Nuevo movimiento"
+        aria-label="Registrar movimiento"
+        title="Registrar movimiento"
       />
 
       <MovementFormSheet open={isCreateOpen} onOpenChange={setIsCreateOpen} />
