@@ -1,15 +1,10 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsNotEmpty, IsString, MaxLength } from 'class-validator';
-import { InventoryLocationType } from '../../enums/inventory-location-type.enum';
+import { ApiProperty } from '@nestjs/swagger';
+import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
 export class CreateInventoryLocationDto {
-  @ApiProperty({ example: 'Bodega Central' })
+  @ApiProperty({ example: 'Mostrador' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
   name: string;
-
-  @ApiProperty({ enum: InventoryLocationType })
-  @IsEnum(InventoryLocationType)
-  type: InventoryLocationType;
 }

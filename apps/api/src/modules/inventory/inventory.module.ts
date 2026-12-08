@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { StorageService } from '../../common/services/storage.service';
 import { InventoryCategoriesController } from './controllers/inventory-categories.controller';
 import { InventoryItemsController } from './controllers/inventory-items.controller';
 import { InventoryLocationsController } from './controllers/inventory-locations.controller';
@@ -7,6 +8,7 @@ import { InventoryMovementsController } from './controllers/inventory-movements.
 import { InventoryCategory } from './entities/inventory-category.entity';
 import { InventoryItem } from './entities/inventory-item.entity';
 import { InventoryItemSerial } from './entities/inventory-item-serial.entity';
+import { InventoryItemStock } from './entities/inventory-item-stock.entity';
 import { InventoryLocation } from './entities/inventory-location.entity';
 import { InventoryMovement } from './entities/inventory-movement.entity';
 import { InventoryCategoriesService } from './services/inventory-categories.service';
@@ -20,6 +22,7 @@ import { InventoryMovementsService } from './services/inventory-movements.servic
       InventoryCategory,
       InventoryItem,
       InventoryItemSerial,
+      InventoryItemStock,
       InventoryLocation,
       InventoryMovement,
     ]),
@@ -35,6 +38,7 @@ import { InventoryMovementsService } from './services/inventory-movements.servic
     InventoryItemsService,
     InventoryLocationsService,
     InventoryMovementsService,
+    StorageService,
   ],
   exports: [InventoryItemsService],
 })

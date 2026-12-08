@@ -1,6 +1,7 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { InventoryMovementType } from '../enums/inventory-movement-type.enum';
+import { quantityTransformer } from '../utils/quantity';
 import { InventoryItem } from './inventory-item.entity';
 import { InventoryLocation } from './inventory-location.entity';
 
@@ -12,7 +13,7 @@ export interface StockSnapshot {
   total: number;
   available: number;
   reserved: number;
-  rented: number;
+  out: number;
 }
 
 @Entity({ name: 'movements_inv', schema: 'elnegocio' })
@@ -41,17 +42,28 @@ export class InventoryMovement extends BaseEntity {
   type: InventoryMovementType;
 
   /**
-   * Cantidad siempre positiva.
-   * La dirección (entrada/salida) es inferida por `type`:
-   *  - `in`  → incrementa stock
-   *  - `out` → decrementa stock
-   *  - `transfer` → cambia ubicación (no afecta cantidad total)
-   *  - `adjustment` → ajuste directo al stock total
+   * Cantidad siempre positiva (en `adjustment` puede ser 0: se contó y no hay).
+   * La dirección la da `type` (ver InventoryMovementType).
    */
-  @Column({ type: 'integer' })
+  @Column({
+    type: 'numeric',
+    precision: 12,
+    scale: 3,
+    transformer: quantityTransformer,
+  })
   quantity: number;
 
-  /** Ubicación de origen (requerida para `out` y `transfer`). */
+  /** Costo por unidad en una entrada. Solo lo ven los administradores. */
+  @Column({
+    name: 'unit_cost',
+    type: 'numeric',
+    precision: 12,
+    scale: 2,
+    nullable: true,
+  })
+  unitCost: string | null;
+
+  /** De dónde sale (`out`, `transfer`, `checkout`; en `adjustment`, dónde se contó). Nulo = sin ubicación. */
   @ManyToOne(() => InventoryLocation, { onDelete: 'SET NULL', nullable: true })
   @JoinColumn({ name: 'origin_location_id' })
   originLocation: InventoryLocation | null;
@@ -59,7 +71,7 @@ export class InventoryMovement extends BaseEntity {
   @Column({ name: 'origin_location_id', type: 'uuid', nullable: true })
   originLocationId: string | null;
 
-  /** Ubicación de destino (requerida para `in` y `transfer`). */
+  /** A dónde llega (`in`, `transfer`, `checkin`). Nulo = sin ubicación. */
   @ManyToOne(() => InventoryLocation, { onDelete: 'SET NULL', nullable: true })
   @JoinColumn({ name: 'destination_location_id' })
   destinationLocation: InventoryLocation | null;
