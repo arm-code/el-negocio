@@ -15,6 +15,11 @@ import {
   InventoryMovementsQueryParams,
   PaginatedInventoryResponse,
   InventoryImportPreview,
+  InventorySummary,
+  InventoryLoan,
+  CreateInventoryLoanDto,
+  ReturnInventoryLoanDto,
+  InventoryLoansQueryParams,
 } from './types';
 
 const fileForm = (file: File) => {
@@ -142,6 +147,40 @@ export const inventarioApi = {
 
   createMovement: async (data: CreateInventoryMovementDto): Promise<InventoryMovement> => {
     const res = await axiosInstance.post<InventoryMovement>(`${PREFIX}/movements`, data);
+    return res.data;
+  },
+
+  // ─── Resumen para los accesos rápidos ───────────────────────────────────────
+  getSummary: async (): Promise<InventorySummary> => {
+    const res = await axiosInstance.get<InventorySummary>(`${PREFIX}/summary`);
+    return res.data;
+  },
+
+  // ─── Préstamos y rentas ─────────────────────────────────────────────────────
+  getLoans: async (params?: InventoryLoansQueryParams): Promise<PaginatedInventoryResponse<InventoryLoan>> => {
+    const res = await axiosInstance.get<PaginatedInventoryResponse<InventoryLoan>>(`${PREFIX}/loans`, { params });
+    return res.data;
+  },
+
+  /** Nombres ya usados, para sugerirlos en "¿A quién?". */
+  getParties: async (search?: string): Promise<string[]> => {
+    const res = await axiosInstance.get<string[]>(`${PREFIX}/loans/parties`, { params: { search } });
+    return res.data;
+  },
+
+  createLoan: async (data: CreateInventoryLoanDto): Promise<InventoryLoan> => {
+    const res = await axiosInstance.post<InventoryLoan>(`${PREFIX}/loans`, data);
+    return res.data;
+  },
+
+  returnLoan: async (id: string, data: ReturnInventoryLoanDto): Promise<InventoryLoan> => {
+    const res = await axiosInstance.post<InventoryLoan>(`${PREFIX}/loans/${id}/return`, data);
+    return res.data;
+  },
+
+  /** Regresó todo lo que tenía una persona. */
+  returnAllLoans: async (party: string): Promise<{ returned: number }> => {
+    const res = await axiosInstance.post<{ returned: number }>(`${PREFIX}/loans/return-all`, { party });
     return res.data;
   },
 };

@@ -51,7 +51,7 @@ export default function LocationFormSheet({ open, onOpenChange, location }: Loca
       queryClient.invalidateQueries({ queryKey: ['inventory', 'locations'] })
       // Los artículos muestran el nombre de su ubicación
       queryClient.invalidateQueries({ queryKey: ['inventory', 'items'] })
-      toast.success(isEditing ? 'Cambios guardados' : 'Ubicación creada')
+      toast.success(isEditing ? 'Cambios guardados' : 'Lugar creado')
       onOpenChange(false)
     },
     onError: (err: unknown) => {
@@ -65,7 +65,7 @@ export default function LocationFormSheet({ open, onOpenChange, location }: Loca
     <AppBottomSheet
       open={open}
       onOpenChange={onOpenChange}
-      title={isEditing ? 'Editar ubicación' : 'Nueva ubicación'}
+      title={isEditing ? 'Editar lugar' : 'Nuevo lugar'}
       footer={
         <Button type="submit" form="location-form" className={cn(TOUCH, 'w-full')} disabled={saveMutation.isPending}>
           {saveMutation.isPending ? (
@@ -76,7 +76,7 @@ export default function LocationFormSheet({ open, onOpenChange, location }: Loca
           ) : isEditing ? (
             'Guardar cambios'
           ) : (
-            'Guardar ubicación'
+            'Guardar lugar'
           )}
         </Button>
       }

@@ -3,6 +3,7 @@ import { Transform } from 'class-transformer';
 import {
   IsBoolean,
   IsEnum,
+  IsIn,
   IsOptional,
   IsString,
   IsUUID,
@@ -13,7 +14,7 @@ import { InventoryItemKind } from '../../enums/inventory-item-kind.enum';
 import { InventoryItemStatus } from '../../enums/inventory-item-status.enum';
 
 /** En la URL todo llega como texto: "false" debe ser falso. */
-const toBoolean = ({ value }: { value: unknown }) =>
+export const toBoolean = ({ value }: { value: unknown }) =>
   value === true || value === 'true'
     ? true
     : value === false || value === 'false'
@@ -41,6 +42,15 @@ export class QueryInventoryItemsDto extends PaginationQueryDto {
   @IsString()
   @MaxLength(100)
   sku?: string;
+
+  @ApiPropertyOptional({
+    enum: ['low', 'empty'],
+    description:
+      '`low`: ya llegó a "avísame cuando queden" pero aún hay; `empty`: no queda nada disponible.',
+  })
+  @IsOptional()
+  @IsIn(['low', 'empty'])
+  stock?: 'low' | 'empty';
 
   /** Filtra también ítems inactivos (soft-deleted) cuando `false`. Por defecto solo activos. */
   @ApiPropertyOptional({ default: true })

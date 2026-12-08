@@ -3,7 +3,9 @@ import { BaseEntity } from '../../../common/entities/base.entity';
 import { InventoryMovementType } from '../enums/inventory-movement-type.enum';
 import { quantityTransformer } from '../utils/quantity';
 import { InventoryItem } from './inventory-item.entity';
+import { InventoryLoan } from './inventory-loan.entity';
 import { InventoryLocation } from './inventory-location.entity';
+import { User } from '../../auth/entities/user.entity';
 
 /**
  * Snapshot del estado del stock antes/después del movimiento.
@@ -26,6 +28,11 @@ export class InventoryMovement extends BaseEntity {
   /** @deprecated Usar businessId para filtros. */
   @Column({ name: 'owner_id', type: 'uuid' })
   ownerId: string;
+
+  /** Quién lo registró (es el mismo `owner_id`). */
+  @ManyToOne(() => User, { createForeignKeyConstraints: false, nullable: true })
+  @JoinColumn({ name: 'owner_id' })
+  owner: User | null;
 
   @Index()
   @Column({ name: 'business_id', type: 'uuid' })
@@ -89,4 +96,12 @@ export class InventoryMovement extends BaseEntity {
   /** Estado del stock justo después de ejecutar este movimiento. */
   @Column({ name: 'snapshot_stock_after', type: 'jsonb' })
   snapshotStockAfter: StockSnapshot;
+
+  /** El préstamo del que sale o al que regresa (`checkout`, `checkin`, `lost`). */
+  @ManyToOne(() => InventoryLoan, { onDelete: 'SET NULL', nullable: true })
+  @JoinColumn({ name: 'loan_id' })
+  loan: InventoryLoan | null;
+
+  @Column({ name: 'loan_id', type: 'uuid', nullable: true })
+  loanId: string | null;
 }

@@ -67,6 +67,13 @@ describe('applyMovement', () => {
     );
   });
 
+  it('lo que no regresó deja de estar fuera y no vuelve a ningún lugar', () => {
+    expect(applyMovement(T.LOST, 1, state({ out: 4 }))).toEqual({ out: 3 });
+    expect(() => applyMovement(T.LOST, 5, state({ out: 4 }))).toThrow(
+      'Solo hay 4 pz fuera.',
+    );
+  });
+
   it('las cantidades con decimales no acumulan errores', () => {
     expect(
       applyMovement(T.OUT, 0.2, state({ origin: 0.3, unit: 'kg' })),

@@ -355,7 +355,7 @@ export default function ItemFormSheet({
             <h3 className={LABEL}>
               Dónde lo guardas <span className="font-normal">(opcional)</span>
             </h3>
-            <div role="group" aria-label="Ubicación" className="flex flex-wrap gap-2">
+            <div role="group" aria-label="Lugar" className="flex flex-wrap gap-2">
               {locations.map((l) => (
                 <Chip
                   key={l.id}

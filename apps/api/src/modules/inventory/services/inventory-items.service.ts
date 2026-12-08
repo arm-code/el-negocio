@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { PaginatedResultDto } from '../../../common/dto/paginated-result.dto';
@@ -15,15 +16,36 @@ import { QueryInventoryItemsDto } from '../dto/item/query-inventory-items.dto';
 import { UpdateInventoryItemDto } from '../dto/item/update-inventory-item.dto';
 import { InventoryCategory } from '../entities/inventory-category.entity';
 import { InventoryItem } from '../entities/inventory-item.entity';
+import { InventoryLoan } from '../entities/inventory-loan.entity';
 import { InventoryItemKind } from '../enums/inventory-item-kind.enum';
 import { InventoryItemStatus } from '../enums/inventory-item-status.enum';
 import { InventoryMovementType } from '../enums/inventory-movement-type.enum';
 import { InventoryUnit } from '../enums/inventory-unit.enum';
+import { businessToday } from '../utils/business-today';
 import { fitsUnit } from '../utils/quantity';
 import {
   InventoryMovementsService,
   MovementOptions,
 } from './inventory-movements.service';
+
+/** Ya llegó a "avísame cuando queden", pero todavía hay. */
+const LOW_STOCK =
+  'item.minStock IS NOT NULL AND item.stockAvailable > 0 AND item.stockAvailable <= item.minStock';
+/** No queda nada disponible. */
+const EMPTY_STOCK = 'item.stockAvailable <= 0';
+
+export interface InventorySummary {
+  total: number;
+  low: number;
+  empty: number;
+  /** Si el negocio tiene artículos que salen y regresan (para mostrar "Fuera"). */
+  hasReturnItems: boolean;
+  /** Préstamos abiertos y los que ya pasaron su fecha de regreso. */
+  out: number;
+  overdue: number;
+  /** Lo que vale el inventario a costo; solo administradores. */
+  value?: number;
+}
 
 const price = (value: number | null | undefined): string | null =>
   value != null ? String(value) : null;
@@ -38,8 +60,56 @@ export class InventoryItemsService {
     @InjectDataSource()
     private readonly dataSource: DataSource,
     private readonly movements: InventoryMovementsService,
+    private readonly config: ConfigService,
     private readonly storage: StorageService,
   ) {}
+
+  /** Los números de los accesos rápidos de la lista. */
+  async summary(
+    businessId: string,
+    options: MovementOptions,
+  ): Promise<InventorySummary> {
+    const items = await this.itemRepo
+      .createQueryBuilder('item')
+      .select('COUNT(*)', 'total')
+      .addSelect(`COUNT(*) FILTER (WHERE ${LOW_STOCK})`, 'low')
+      .addSelect(`COUNT(*) FILTER (WHERE ${EMPTY_STOCK})`, 'empty')
+      .addSelect(
+        `COUNT(*) FILTER (WHERE item.kind = :returnKind)`,
+        'returnItems',
+      )
+      .addSelect('COALESCE(SUM(item.costPrice * item.stockTotal), 0)', 'value')
+      .where('item.businessId = :businessId AND item.isActive = true', {
+        businessId,
+      })
+      .setParameter('returnKind', InventoryItemKind.RETURN)
+      .getRawOne<Record<string, string>>();
+
+    const loans = await this.dataSource
+      .getRepository(InventoryLoan)
+      .createQueryBuilder('loan')
+      .select('COUNT(*)', 'out')
+      .addSelect('COUNT(*) FILTER (WHERE loan.dueDate < :today)', 'overdue')
+      .where('loan.businessId = :businessId AND loan.closedAt IS NULL', {
+        businessId,
+      })
+      .setParameter('today', businessToday(this.config))
+      .getRawOne<Record<string, string>>();
+
+    const out = Number(loans?.out ?? 0);
+    const summary: InventorySummary = {
+      total: Number(items?.total ?? 0),
+      low: Number(items?.low ?? 0),
+      empty: Number(items?.empty ?? 0),
+      hasReturnItems: Number(items?.returnItems ?? 0) > 0 || out > 0,
+      out,
+      overdue: Number(loans?.overdue ?? 0),
+    };
+    if (options.canSeeCost) {
+      summary.value = Math.round(Number(items?.value ?? 0) * 100) / 100;
+    }
+    return summary;
+  }
 
   async findAll(
     businessId: string,
@@ -63,6 +133,12 @@ export class InventoryItemsService {
     }
     if (query.status) {
       qb.andWhere('item.status = :status', { status: query.status });
+    }
+    if (query.stock === 'low') {
+      qb.andWhere(LOW_STOCK);
+    }
+    if (query.stock === 'empty') {
+      qb.andWhere(EMPTY_STOCK);
     }
     if (query.kind) {
       qb.andWhere('item.kind = :kind', { kind: query.kind });

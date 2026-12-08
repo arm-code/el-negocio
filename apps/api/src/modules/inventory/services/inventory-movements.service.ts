@@ -34,6 +34,13 @@ export interface MovementOptions {
 
 const NO_LOCATION = 'sin ubicación';
 
+/** Solo se registran a través de un préstamo, para saber quién lo tiene. */
+const LOAN_ONLY: InventoryMovementType[] = [
+  InventoryMovementType.CHECKOUT,
+  InventoryMovementType.CHECKIN,
+  InventoryMovementType.LOST,
+];
+
 @Injectable()
 export class InventoryMovementsService {
   constructor(
@@ -52,7 +59,13 @@ export class InventoryMovementsService {
       .leftJoinAndSelect('mv.item', 'item')
       .leftJoinAndSelect('mv.originLocation', 'origin')
       .leftJoinAndSelect('mv.destinationLocation', 'dest')
+      .leftJoinAndSelect('mv.owner', 'owner')
+      .leftJoinAndSelect('mv.loan', 'loan')
       .where('mv.businessId = :businessId', { businessId });
+
+    if (query.userId) {
+      qb.andWhere('mv.ownerId = :userId', { userId: query.userId });
+    }
 
     if (query.itemId) {
       qb.andWhere('mv.itemId = :itemId', { itemId: query.itemId });
@@ -69,13 +82,16 @@ export class InventoryMovementsService {
     }
 
     if (query.endDate) {
-      // Incluir el día completo del endDate
+      // Una fecha sola incluye el día completo; con hora, el cliente ya mandó el límite exacto
       const end = new Date(query.endDate);
-      end.setHours(23, 59, 59, 999);
+      if (query.endDate.length <= 10) end.setUTCHours(23, 59, 59, 999);
       qb.andWhere('mv.createdAt <= :endDate', { endDate: end });
     }
 
-    qb.orderBy('mv.createdAt', 'DESC').skip(query.skip).take(query.limit);
+    qb.orderBy('mv.createdAt', 'DESC')
+      .addOrderBy('mv.id', 'DESC')
+      .skip(query.skip)
+      .take(query.limit);
 
     const [movements, totalItems] = await qb.getManyAndCount();
 
@@ -94,6 +110,11 @@ export class InventoryMovementsService {
     dto: CreateInventoryMovementDto,
     options: MovementOptions,
   ): Promise<InventoryMovementResponseDto> {
+    if (LOAN_ONLY.includes(dto.type)) {
+      throw new BadRequestException(
+        'Para prestar, rentar o registrar un regreso usa "Prestar o rentar" y "Regresó".',
+      );
+    }
     const id = await this.dataSource.transaction(async (manager) => {
       const item = await this.lockItem(manager, businessId, dto.itemId);
       const movement = await this.record(
@@ -107,9 +128,19 @@ export class InventoryMovementsService {
       return movement.id;
     });
 
+    return this.findOneResponse(id);
+  }
+
+  async findOneResponse(id: string): Promise<InventoryMovementResponseDto> {
     const full = await this.movementRepo.findOne({
       where: { id },
-      relations: ['item', 'originLocation', 'destinationLocation'],
+      relations: [
+        'item',
+        'originLocation',
+        'destinationLocation',
+        'owner',
+        'loan',
+      ],
     });
     return InventoryMovementResponseDto.fromEntity(full!);
   }
@@ -151,6 +182,7 @@ export class InventoryMovementsService {
     item: InventoryItem,
     dto: CreateInventoryMovementDto,
     options: MovementOptions,
+    loanId: string | null = null,
   ): Promise<InventoryMovement> {
     const places = MOVEMENT_PLACES[dto.type];
     const originId = places.origin ? (dto.originLocationId ?? null) : null;
@@ -163,10 +195,10 @@ export class InventoryMovementsService {
         `"${item.name}" se cuenta en ${item.unit}: escribe una cantidad entera.`,
       );
     }
-    const returnsOnly =
-      dto.type === InventoryMovementType.CHECKOUT ||
-      dto.type === InventoryMovementType.CHECKIN;
-    if (returnsOnly && item.kind !== InventoryItemKind.RETURN) {
+    if (
+      LOAN_ONLY.includes(dto.type) &&
+      item.kind !== InventoryItemKind.RETURN
+    ) {
       throw new BadRequestException(
         `"${item.name}" no sale y regresa: registra una salida en su lugar.`,
       );
@@ -245,6 +277,7 @@ export class InventoryMovementsService {
       originLocationId: originId,
       destinationLocationId: destinationId,
       reason: dto.reason?.trim() || null,
+      loanId,
       snapshotStockBefore: before,
       snapshotStockAfter: this.snapshot(item),
     });
