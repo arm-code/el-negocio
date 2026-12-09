@@ -43,6 +43,8 @@ const EDITABLE_STATUSES: readonly { value: InventoryItemStatus; label: string }[
 ]
 
 const PHOTO_MAX_BYTES = 10 * 1024 * 1024
+/** Tope al teclear el nombre: corto, como se lo dirías al cliente. */
+const NAME_MAX = 80
 
 /* ─── Validación ────────────────────────────────────────────────────────── */
 
@@ -65,6 +67,7 @@ const optionalQuantity = () =>
     .optional()
 
 const itemSchema = yup.object({
+  // Al teclear el tope es NAME_MAX (80); aquí sigue en 200 para poder corregir artículos con nombres largos de antes
   name: yup.string().trim().required('Escribe el nombre').max(200, 'Máximo 200 caracteres'),
   kind: yup.string().oneOf(ITEM_KINDS.map((k) => k.value)).required(),
   unit: yup.string().oneOf(UNITS.map((u) => u.value)).required(),
@@ -128,6 +131,7 @@ export default function ItemFormSheet({
     defaultValues: { kind: 'sell', unit: 'pz' },
   })
 
+  const nameLength = (watch('name') ?? '').length
   const kind = watch('kind') as InventoryItemKind
   const unit = watch('unit') as InventoryUnit
   const categoryId = watch('categoryId')
@@ -290,12 +294,21 @@ export default function ItemFormSheet({
             id="item-name"
             autoFocus={!isEditing}
             autoComplete="off"
-            maxLength={200}
+            maxLength={NAME_MAX}
             placeholder="Ej. Cemento gris 50 kg"
             aria-invalid={Boolean(errors.name)}
             className={cn('h-12 rounded-xl text-base', errors.name && 'border-destructive')}
             {...register('name')}
           />
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-xs text-muted-foreground">Un nombre corto, como lo dirías al cliente.</p>
+            <span
+              className={cn('shrink-0 text-xs tabular-nums text-muted-foreground', nameLength >= NAME_MAX && 'text-destructive')}
+              aria-hidden="true"
+            >
+              {nameLength}/{NAME_MAX}
+            </span>
+          </div>
           {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
         </div>
 

@@ -36,7 +36,7 @@ const LIMITS = {
   name: 80,
   phone: 20,
   address: 120,
-  description: 120,
+  description: 80,
   notes: 500,
   minQuantity: 1,
   maxQuantity: 100_000,
