@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react'
 import { ApiError, axiosInstance } from '@/lib/api/axios'
 import { forgetDevice } from '@/lib/push'
+import { capitalizeWords } from '@el-negocio/ui/display'
 
 /** `editor` es un empleado; `viewer` solo consulta. */
 export type UserRole = 'admin' | 'editor' | 'viewer'
@@ -58,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser({
         id: data.id,
         email: data.email,
-        name: data.name || data.email.split('@')[0] || 'Usuario',
+        name: capitalizeWords(data.name || data.email.split('@')[0] || 'Usuario'),
         role: data.role,
       })
       setExpired(false)

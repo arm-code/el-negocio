@@ -4,19 +4,15 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, ChevronRight, FilePlus2 } from 'lucide-react'
+import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
-import { AppBottomSheet } from '@el-negocio/ui/app-bottom-sheet'
 import { Button } from '@el-negocio/ui/button'
 import { Card } from '@el-negocio/ui/card'
 import { PageHeader } from '@el-negocio/ui/page-header'
 import { SearchInput } from '@el-negocio/ui/search-input'
-import { MobileFab } from '@el-negocio/ui/mobile-fab'
 import { ConfirmDialog } from '@el-negocio/ui/confirm-dialog'
 import { EmptyState, InlineError, ListSkeleton } from '@el-negocio/ui/states'
-import { TOUCH } from '@el-negocio/ui/detail'
-import { normalizeSearch } from '@el-negocio/ui/display'
-import { cn } from '@el-negocio/ui/utils'
+import { capitalizeWords, normalizeSearch } from '@el-negocio/ui/display'
 import { useDeleteDocument, useDocuments } from '../hooks/use-documents'
 import { useDocumentsConfig } from '../provider'
 import { documentsMeta } from '../meta'
@@ -41,7 +37,6 @@ export function DocumentsHome({ startWith, openId }: DocumentsHomeProps) {
   const { data: documents, isError, refetch } = useDocuments()
   const remove = useDeleteDocument()
 
-  const [picking, setPicking] = useState(Boolean(startWith))
   const [seed, setSeed] = useState(startWith)
   const [form, setForm] = useState<FormTarget | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(openId ?? null)
@@ -59,14 +54,9 @@ export function DocumentsHome({ startWith, openId }: DocumentsHomeProps) {
     )
   const hasDocuments = (documents?.length ?? 0) > 0
 
-  const startNew = () => {
-    setSeed(undefined)
-    setPicking(true)
-  }
-
   function pick(kind: DocumentKind) {
-    setPicking(false)
     setForm({ kind, seed })
+    setSeed(undefined)
   }
 
   function confirmDelete() {
@@ -81,7 +71,7 @@ export function DocumentsHome({ startWith, openId }: DocumentsHomeProps) {
   }
 
   return (
-    <div className="space-y-6 pb-28 sm:pb-8">
+    <div className="space-y-6 pb-8">
       <div>
         {/* Solo si la app que la monta tiene a dónde volver (el OS usa su menú) */}
         {routes.home && (
@@ -95,82 +85,20 @@ export function DocumentsHome({ startWith, openId }: DocumentsHomeProps) {
         <PageHeader
           title={documentsMeta.title}
           description={copy.description}
-          action={
-            hasDocuments && (
-              <Button className={cn(TOUCH, 'hidden sm:inline-flex')} onClick={startNew}>
-                <FilePlus2 aria-hidden="true" />
-                Nuevo documento
-              </Button>
-            )
-          }
         />
       </div>
 
-      {isError ? (
-        <InlineError message="No se pudieron cargar tus documentos." onRetry={() => refetch()} />
-      ) : !documents ? (
-        <ListSkeleton label="Cargando tus documentos" />
-      ) : !hasDocuments ? (
-        <EmptyState
-          title="Haz tu primer documento"
-          description="Pagarés y contratos: llenas los datos y sale listo para imprimir y firmar."
-          action={
-            <Button className="mt-2 h-14 rounded-2xl px-8 text-lg" onClick={startNew}>
-              <FilePlus2 aria-hidden="true" />
-              Nuevo documento
-            </Button>
-          }
-        />
-      ) : (
-        <>
-          {(documents.length >= SEARCH_MIN || query) && (
-            <SearchInput value={query} onChange={setQuery} placeholder="Buscar por nombre o folio" />
-          )}
-          {visible.length === 0 ? (
-            <EmptyState title="Nada coincide con tu búsqueda" />
-          ) : (
-            <Card className="gap-0 overflow-hidden py-0">
-              <ul aria-label="Tus documentos" className="divide-y">
-                {visible.map((doc) => (
-                  <li key={doc.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedId(doc.id)}
-                      className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left outline-none transition-colors hover:bg-accent focus-visible:bg-accent active:bg-accent"
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-base font-medium">
-                          {doc.values.clientName || 'Sin nombre'}
-                        </span>
-                        <span className="block truncate text-sm text-muted-foreground">
-                          {TEMPLATES[doc.kind].name}
-                        </span>
-                        <span className="block text-sm text-muted-foreground">
-                          Folio {folioText(doc.folio)} · {dateText(doc.values.date)}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-sm font-semibold tabular-nums">
-                        {moneyText(documentAmount(doc))}
-                      </span>
-                      <ChevronRight className="size-5 shrink-0 text-muted-foreground/50" aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-          <MobileFab aria-label="Nuevo documento" title="Nuevo" onClick={startNew} />
-        </>
-      )}
-
-      <AppBottomSheet open={picking} onOpenChange={setPicking} title="¿Qué vas a hacer?">
-        <ul className="space-y-2">
+      <section aria-labelledby="docs-new" className="space-y-3">
+        <h2 id="docs-new" className="text-lg font-semibold">
+          Hacer un documento
+        </h2>
+        <ul className="grid gap-2 sm:grid-cols-2">
           {DOCUMENT_KINDS.map((kind) => (
             <li key={kind}>
               <button
                 type="button"
                 onClick={() => pick(kind)}
-                className="flex min-h-16 w-full items-center gap-3 rounded-xl border px-4 py-3 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 active:bg-accent"
+                className="flex min-h-16 w-full items-center gap-3 rounded-xl border bg-card px-4 py-3 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 active:bg-accent"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block text-base font-semibold">{TEMPLATES[kind].name}</span>
@@ -181,7 +109,62 @@ export function DocumentsHome({ startWith, openId }: DocumentsHomeProps) {
             </li>
           ))}
         </ul>
-      </AppBottomSheet>
+      </section>
+
+      <section aria-labelledby="docs-done" className="space-y-3 border-t pt-6">
+        <h2 id="docs-done" className="text-lg font-semibold">
+          Documentos hechos
+        </h2>
+        {isError ? (
+          <InlineError message="No se pudieron cargar tus documentos." onRetry={() => refetch()} />
+        ) : !documents ? (
+          <ListSkeleton label="Cargando tus documentos" />
+        ) : !hasDocuments ? (
+          <EmptyState
+            title="Aún no hay documentos"
+            description="Elige arriba qué quieres hacer: llenas los datos y sale listo para imprimir y firmar."
+          />
+        ) : (
+          <>
+            {(documents.length >= SEARCH_MIN || query) && (
+              <SearchInput value={query} onChange={setQuery} placeholder="Buscar por nombre o folio" />
+            )}
+            {visible.length === 0 ? (
+              <EmptyState title="Nada coincide con tu búsqueda" />
+            ) : (
+              <Card className="gap-0 overflow-hidden py-0">
+                <ul aria-label="Tus documentos" className="divide-y">
+                  {visible.map((doc) => (
+                    <li key={doc.id}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(doc.id)}
+                        className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left outline-none transition-colors hover:bg-accent focus-visible:bg-accent active:bg-accent"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-base font-medium">
+                            {capitalizeWords(doc.values.clientName ?? '') || 'Sin nombre'}
+                          </span>
+                          <span className="block truncate text-sm text-muted-foreground">
+                            {TEMPLATES[doc.kind].name}
+                          </span>
+                          <span className="block text-sm text-muted-foreground">
+                            Folio {folioText(doc.folio)} · {dateText(doc.values.date)}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-sm font-semibold tabular-nums">
+                          {moneyText(documentAmount(doc))}
+                        </span>
+                        <ChevronRight className="size-5 shrink-0 text-muted-foreground/50" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
+          </>
+        )}
+      </section>
 
       <DocumentForm
         target={form}

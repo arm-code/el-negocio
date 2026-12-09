@@ -5,6 +5,7 @@
 
 import type { BusinessDocument, DocumentItem, DocumentKind, DocumentValues, FieldKey } from '../types'
 import type { Block, Column } from './blocks'
+import { capitalizeWords } from '@el-negocio/ui/display'
 import { BLANK, dateText, folioText, itemsTotal, lineValue, moneyText } from './format'
 import { moneyInWords, percentInWords } from './words'
 
@@ -45,7 +46,12 @@ export interface Template {
 
 /** Lo capturado, listo para escribirse: lo vacío queda como espacio en blanco. */
 function reader({ values }: BusinessDocument) {
-  const text = (key: FieldKey) => values[key]?.trim() || BLANK
+  const text = (key: FieldKey) => {
+    const value = values[key]?.trim()
+    if (!value) return BLANK
+    // Los nombres de personas siempre con mayúscula inicial en cada palabra
+    return key === 'clientName' || key === 'ownerName' || key === 'guarantorName' ? capitalizeWords(value) : value
+  }
   const has = (key: FieldKey) => Boolean(values[key]?.trim())
   const money = (key: FieldKey) => Number(values[key] ?? 0) || 0
   const date = (key: FieldKey) => dateText(values[key])

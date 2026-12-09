@@ -92,8 +92,8 @@ export function PublicPageSheet({ open, onOpenChange }: { open: boolean; onOpenC
             tall
         >
             <form id={FORM_ID} noValidate onSubmit={onSubmit} className="space-y-8">
-                <FormField id="description" label="Frase corta" hint="Una línea que diga qué haces." error={errors.description?.message}>
-                    <Input id="description" maxLength={160} placeholder="Ej. Renta de mobiliario para fiestas en Juárez" className={INPUT_CLASS} {...register('description')} />
+                <FormField id="description" label="¿Qué servicio das?" hint="Es lo primero que lee quien entra a tu página, arriba de tu nombre." error={errors.description?.message}>
+                    <Input id="description" maxLength={160} placeholder="Ej. Renta de mesas y sillas para fiestas" className={INPUT_CLASS} {...register('description')} />
                 </FormField>
 
                 <Controller

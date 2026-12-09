@@ -8,6 +8,7 @@ import {
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { capitalizeWords } from '@el-negocio/ui/display';
 import { useTenant } from '@/components/providers/TenantProvider';
 import { toLandingModel } from '@/lib/landing/model';
 
@@ -41,18 +42,13 @@ function CopyField({
         'flex items-center gap-3 p-3.5 rounded-xl border transition-all',
         isUnavailable
           ? 'bg-muted border-border opacity-60'
-          : 'bg-brand/5 border-brand/20'
+          : 'bg-muted/40 border-border'
       )}
     >
-      <div className={cn(
-        'flex h-10 w-10 items-center justify-center rounded-lg shrink-0',
-        isUnavailable ? 'bg-muted text-muted-foreground' : 'bg-brand/10 text-brand'
-      )}>
-        <Icon className="w-5 h-5" />
-      </div>
+      <Icon className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden />
 
       <div className="flex-1 min-w-0">
-        <p className="text-[10px] font-bold text-brand/70 uppercase tracking-wider">
+        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
           {label}
         </p>
         <p className={cn(
@@ -72,7 +68,7 @@ function CopyField({
             'active:scale-95 touch-manipulation min-w-[80px]',
             copied
               ? 'bg-emerald-100 text-emerald-700 border border-emerald-300'
-              : 'bg-background text-brand border border-border hover:bg-brand/5 shadow-sm'
+              : 'bg-background text-foreground border border-border hover:bg-accent shadow-sm'
           )}
         >
           <AnimatePresence mode="wait">
@@ -110,6 +106,13 @@ function CopyField({
    COMPONENTE: PaymentInfoPage 
    Usa useTenant() — sin token, 0 errores 401.
    ─────────────────────────────────────────────────────────────────────────── */
+/** 4242424242424242 → 4242 4242 4242 4242, como se lee en una tarjeta física. */
+function formatCardNumber(value?: string | null) {
+  const digits = (value ?? '').replace(/\D/g, '');
+  if (!digits) return value ?? '';
+  return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+}
+
 export default function PaymentInfoPage() {
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
@@ -137,7 +140,7 @@ export default function PaymentInfoPage() {
   };
 
   const sharePaymentInfo = async (account: any) => {
-    const url = window.location.href;
+    const url = `${window.location.origin}${window.location.pathname}`;
     const text = `Realiza tu transferencia a ${businessName || 'nosotros'}.\n\nIngresa al siguiente link para ver los datos bancarios y copiar la información fácilmente:\n${url}`;
 
     if (navigator.share) {
@@ -158,13 +161,6 @@ export default function PaymentInfoPage() {
       {/* Header compacto */}
       <div className="max-w-xl mx-auto text-center mb-8">
         <div>
-          <motion.div
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="inline-flex items-center justify-center w-14 h-14 bg-brand/10 rounded-2xl mb-3"
-          >
-            <Banknote className="w-7 h-7 text-brand" />
-          </motion.div>
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">
             Datos para transferencia
           </h1>
@@ -176,7 +172,7 @@ export default function PaymentInfoPage() {
 
       <div className="max-w-xl mx-auto space-y-5">
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-3 text-brand/70 bg-card rounded-2xl border border-border shadow-sm">
+          <div className="flex flex-col items-center justify-center py-20 gap-3 text-muted-foreground bg-card rounded-2xl border border-border shadow-sm">
             <Loader2 className="w-8 h-8 animate-spin" />
             <p className="text-sm font-medium">Cargando información de pago...</p>
           </div>
@@ -196,36 +192,33 @@ export default function PaymentInfoPage() {
                 transition={{ delay: 0.1 + index * 0.1 }}
                 className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden"
               >
-                {/* Tarjeta decorativa */}
-                <div className="bg-brand p-5 sm:p-6 text-brand-foreground relative overflow-hidden">
-                  <div className="absolute -top-8 -right-8 w-32 h-32 bg-brand-foreground/10 rounded-full" />
-                  <div className="absolute -bottom-6 -left-6 w-24 h-24 bg-brand-foreground/10 rounded-full" />
+                {/* Tarjeta con aspecto de tarjeta bancaria */}
+                <div className="p-4 pb-0 sm:p-5 sm:pb-0">
+                  <div className="relative flex aspect-[1.586/1] w-full max-w-sm mx-auto flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-foreground via-foreground/90 to-foreground/70 p-5 text-background shadow-lg ring-1 ring-black/10 sm:p-6">
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-transparent" aria-hidden />
 
-                  <div className="relative z-10">
-                    <div className="flex items-center justify-between mb-5">
-                      <div className="flex items-center gap-2">
-                        <CreditCard className="w-5 h-5 opacity-80" />
-                        <span className="font-bold text-lg tracking-wide">{account.bank}</span>
+                    <div className="relative flex items-start justify-between gap-3">
+                      <p className="text-base font-bold tracking-wide sm:text-lg">{account.bank}</p>
+                      <span className="text-[10px] font-semibold uppercase tracking-widest opacity-70">Débito</span>
+                    </div>
+
+                    {/* Chip */}
+                    <div className="relative h-8 w-11 rounded-md bg-gradient-to-br from-amber-200 via-amber-300 to-amber-500 shadow-inner ring-1 ring-black/20 sm:h-9 sm:w-12" aria-hidden>
+                      <div className="absolute inset-x-0 top-1/2 h-px bg-black/20" />
+                      <div className="absolute inset-y-0 left-1/3 w-px bg-black/20" />
+                      <div className="absolute inset-y-0 right-1/3 w-px bg-black/20" />
+                    </div>
+
+                    <div className="relative">
+                      <p className="font-mono text-lg font-semibold tracking-[0.15em] tabular-nums sm:text-2xl">
+                        {account.cardNumber ? formatCardNumber(account.cardNumber) : 'No disponible'}
+                      </p>
+                      <div className="mt-3">
+                        <p className="text-[9px] uppercase tracking-widest opacity-60">Titular</p>
+                        <p className="truncate text-sm font-semibold tracking-wide sm:text-base">
+                          {capitalizeWords(account.beneficiary ?? "")}
+                        </p>
                       </div>
-                      <span className="text-2xl">🏦</span>
-                    </div>
-
-                    <div className="mb-3">
-                      <p className="opacity-60 text-[10px] uppercase tracking-wider mb-1">
-                        Número de tarjeta
-                      </p>
-                      <p className="text-xl sm:text-2xl font-mono font-semibold tracking-wider">
-                        {account.cardNumber || 'No disponible'}
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="opacity-60 text-[10px] uppercase tracking-wider mb-1">
-                        Titular
-                      </p>
-                      <p className="font-semibold text-base sm:text-lg">
-                        {account.beneficiary}
-                      </p>
                     </div>
                   </div>
                 </div>
@@ -243,7 +236,7 @@ export default function PaymentInfoPage() {
                   {account.cardNumber && (
                     <CopyField
                       label="Número de tarjeta"
-                      value={account.cardNumber}
+                      value={formatCardNumber(account.cardNumber)}
                       icon={CreditCard}
                       fieldId={`${account.id}-card`}
                       copiedField={copiedField}
@@ -264,7 +257,7 @@ export default function PaymentInfoPage() {
                   )}
                   <CopyField
                     label="Beneficiario"
-                    value={account.beneficiary}
+                    value={capitalizeWords(account.beneficiary ?? '')}
                     icon={User}
                     fieldId={`${account.id}-beneficiary`}
                     copiedField={copiedField}
