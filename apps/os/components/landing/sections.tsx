@@ -247,7 +247,7 @@ export function Services({ model }: Props) {
                             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-muted text-brand-ink">
                                 <Check className="size-4" aria-hidden />
                             </span>
-                            <span className="flex-1 font-medium">{service}</span>
+                            <span className="flex-1 font-medium first-letter:uppercase">{service}</span>
                         </>
                     );
                     return (
