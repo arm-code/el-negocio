@@ -12,7 +12,7 @@ import { PageHeader } from '@el-negocio/ui/page-header'
 import { SearchInput } from '@el-negocio/ui/search-input'
 import { ConfirmDialog } from '@el-negocio/ui/confirm-dialog'
 import { EmptyState, InlineError, ListSkeleton } from '@el-negocio/ui/states'
-import { normalizeSearch } from '@el-negocio/ui/display'
+import { capitalizeWords, normalizeSearch } from '@el-negocio/ui/display'
 import { useDeleteDocument, useDocuments } from '../hooks/use-documents'
 import { useDocumentsConfig } from '../provider'
 import { documentsMeta } from '../meta'
@@ -143,7 +143,7 @@ export function DocumentsHome({ startWith, openId }: DocumentsHomeProps) {
                       >
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-base font-medium">
-                            {doc.values.clientName || 'Sin nombre'}
+                            {capitalizeWords(doc.values.clientName ?? '') || 'Sin nombre'}
                           </span>
                           <span className="block truncate text-sm text-muted-foreground">
                             {TEMPLATES[doc.kind].name}
