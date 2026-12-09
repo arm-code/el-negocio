@@ -39,7 +39,7 @@ function BusinessInfoForm({ onDone }: { onDone: () => void }) {
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
     save.mutate(
-      { name: name.trim(), phone: phone.trim() },
+      { ...current, name: name.trim(), phone: phone.trim() },
       {
         onSuccess: () => {
           toast.success('Datos guardados')
