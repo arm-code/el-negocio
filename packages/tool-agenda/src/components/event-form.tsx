@@ -34,7 +34,7 @@ const BLOCK_INFO: Record<Block, { label: string; icon: typeof Clock }> = {
   charge: { label: 'Cobro', icon: Banknote },
   return: { label: 'Devolución', icon: Undo2 },
   guarantee: { label: 'Garantía', icon: IdCard },
-  notes: { label: 'Notas', icon: NotebookPen },
+  notes: { label: 'Detalles', icon: NotebookPen },
 }
 
 /** Cuántas garantías ya escritas se ofrecen para no volver a teclearlas. */
@@ -488,7 +488,7 @@ function Fields({
         {section(
           'notes',
           <textarea
-            aria-label="Notas"
+            aria-label="Detalles"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Lo que no quieras olvidar"

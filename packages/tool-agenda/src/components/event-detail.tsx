@@ -78,6 +78,7 @@ export function EventDetail({
       open={event !== null}
       onOpenChange={(isOpen) => !isOpen && onClose()}
       title={event?.title ?? ''}
+      hideTitle
       headerAction={
         event && (
           <Button
@@ -108,6 +109,16 @@ export function EventDetail({
     >
       {event && (
         <div className="space-y-6">
+          {/* Título completo en el cuerpo (en la barra se cortaba) y, debajo, los detalles */}
+          <div className="space-y-1">
+            <h2 className="text-balance break-words text-xl font-semibold leading-snug">{event.title}</h2>
+            {event.notes && (
+              <p className="whitespace-pre-line break-words text-pretty text-sm leading-relaxed text-muted-foreground">
+                {event.notes}
+              </p>
+            )}
+          </div>
+
           <div className="rounded-xl bg-muted/60 px-4 py-3">
             <p className="text-lg font-semibold">{dayName(event.date)}</p>
             {event.time && <p className="text-base text-muted-foreground">{timeName(event.time)}</p>}
@@ -167,12 +178,6 @@ export function EventDetail({
           {event.guarantee && (
             <DetailSection title="Garantía">
               <p className="text-pretty text-base leading-relaxed">{event.guarantee}</p>
-            </DetailSection>
-          )}
-
-          {event.notes && (
-            <DetailSection title="Notas">
-              <p className="whitespace-pre-line text-pretty text-base leading-relaxed">{event.notes}</p>
             </DetailSection>
           )}
 
