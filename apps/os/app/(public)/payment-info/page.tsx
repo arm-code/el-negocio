@@ -140,7 +140,7 @@ export default function PaymentInfoPage() {
   };
 
   const sharePaymentInfo = async (account: any) => {
-    const url = window.location.href;
+    const url = `${window.location.origin}${window.location.pathname}`;
     const text = `Realiza tu transferencia a ${businessName || 'nosotros'}.\n\nIngresa al siguiente link para ver los datos bancarios y copiar la información fácilmente:\n${url}`;
 
     if (navigator.share) {
