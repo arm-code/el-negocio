@@ -30,7 +30,9 @@ export function DetailSection({
   )
 }
 
-export function DetailSummary({ children }: { children: React.ReactNode }) {
+export function DetailSummary({ children, plain }: { children: React.ReactNode; plain?: boolean }) {
+  // plain: sin tarjeta gris; filas sueltas para ir dentro de una sección con título
+  if (plain) return <dl className="space-y-1 [&>div]:px-0 [&>div]:py-1">{children}</dl>
   return <dl className="divide-y divide-border rounded-xl bg-muted/60">{children}</dl>
 }
 
