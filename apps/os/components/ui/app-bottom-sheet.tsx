@@ -12,6 +12,8 @@ interface AppBottomSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   title?: React.ReactNode
+  /** El título queda solo para lectores de pantalla y la barra solo trae los botones; quien lo usa lo muestra en el cuerpo. */
+  hideTitle?: boolean
   description?: string
   children: React.ReactNode
   /** Barra fija inferior (ej. DocumentActions con placement="inline"). */
@@ -31,6 +33,7 @@ export function AppBottomSheet({
   open,
   onOpenChange,
   title,
+  hideTitle,
   description,
   children,
   footer,
@@ -43,13 +46,18 @@ export function AppBottomSheet({
   const Description = isMobile ? SheetDescription : DialogDescription
 
   const header = (
-    <div className="flex shrink-0 items-center justify-between gap-3 border-b px-4 py-3 sm:px-6 sm:py-4">
+    <div
+      className={cn(
+        'flex shrink-0 items-center justify-between gap-3 px-4 sm:px-6',
+        hideTitle ? 'py-2' : 'border-b py-3 sm:py-4'
+      )}
+    >
       <div className="min-w-0 flex-1">
         {/* Radix exige un título accesible aunque no se muestre */}
-        <Title className={cn('truncate text-lg font-semibold leading-tight', !title && 'sr-only')}>
+        <Title className={cn('truncate text-lg font-semibold leading-tight', (!title || hideTitle) && 'sr-only')}>
           {title || 'Detalle'}
         </Title>
-        {description && (
+        {description && !hideTitle && (
           <Description className="mt-0.5 text-sm text-muted-foreground">{description}</Description>
         )}
       </div>

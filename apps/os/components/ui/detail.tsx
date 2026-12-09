@@ -17,14 +17,17 @@ export function DetailSection({
     title,
     children,
     className,
+    ruled,
 }: {
     title: string
     children: React.ReactNode
     className?: string
+    /** Línea fina bajo el título: separa bien una sección de la siguiente. */
+    ruled?: boolean
 }) {
     return (
         <section className={cn('space-y-3', className)}>
-            <h3 className={LABEL}>{title}</h3>
+            <h3 className={cn(LABEL, ruled && 'border-b pb-2')}>{title}</h3>
             {children}
         </section>
     )
