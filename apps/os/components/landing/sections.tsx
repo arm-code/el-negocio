@@ -3,8 +3,8 @@
 import Image from 'next/image';
 import { useState, type ReactNode } from 'react';
 import {
-    Award, Check, ChevronDown, CircleHelp, Clock, CreditCard, Heart, Leaf, Mail, MapPin, MessageCircle,
-    Phone, ShieldCheck, Smile, Sparkles, Star, ThumbsUp, Truck, Users, Zap, type LucideIcon,
+    Award, ChevronDown, ChevronRight, Clock, Heart, Leaf, Mail, MapPin,
+    ShieldCheck, Smile, Sparkles, Star, ThumbsUp, Truck, Users, Zap, type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -20,9 +20,9 @@ type Props = { model: LandingModel };
 // El fondo alterno (blanco / tinte de marca) lo aplica el contenedor en
 // PublicLandingView con nth-of-type, así no se repite aunque falten secciones.
 function Section({
-    id, title, description, icon: Icon, children, className,
+    id, title, description, children, className,
 }: {
-    id: string; title: string; description?: ReactNode; icon?: LucideIcon; children: ReactNode; className?: string;
+    id: string; title: string; description?: ReactNode; children: ReactNode; className?: string;
 }) {
     return (
         <section
@@ -33,16 +33,9 @@ function Section({
         >
             <div className="mx-auto max-w-6xl px-4 sm:px-6">
                 <div className="mb-6 max-w-2xl sm:mb-8">
-                    <div className="flex items-center gap-3">
-                        {Icon && (
-                            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand text-brand-foreground shadow-sm">
-                                <Icon className="size-5" aria-hidden />
-                            </span>
-                        )}
-                        <h2 id={`${id}-title`} className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">
-                            {title}
-                        </h2>
-                    </div>
+                    <h2 id={`${id}-title`} className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">
+                        {title}
+                    </h2>
                     {description && <p className="mt-3 text-muted-foreground text-pretty">{description}</p>}
                 </div>
                 {children}
@@ -237,18 +230,12 @@ export function Services({ model }: Props) {
         <Section
             id="servicios"
             title="Servicios"
-            icon={Sparkles}
             description={wa ? 'Toca un servicio para pedir información por WhatsApp.' : undefined}
         >
             <ul className="grid gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
                 {visible.map((service, i) => {
                     const content = (
-                        <>
-                            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-muted text-brand-ink">
-                                <Check className="size-4" aria-hidden />
-                            </span>
-                            <span className="flex-1 font-medium first-letter:uppercase">{service}</span>
-                        </>
+                        <span className="flex-1 font-medium first-letter:uppercase">{service}</span>
                     );
                     return (
                         <li key={`${service}-${i}`}>
@@ -260,7 +247,7 @@ export function Services({ model }: Props) {
                                     className="group flex items-center gap-3 rounded-xl border bg-background p-3.5 transition-colors hover:border-brand hover:bg-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-4"
                                 >
                                     {content}
-                                    <MessageCircle className="size-4 text-muted-foreground group-hover:text-brand-ink" aria-hidden />
+                                    <ChevronRight className="size-4 text-muted-foreground/60 group-hover:text-brand-ink" aria-hidden />
                                     <span className="sr-only">Pedir información por WhatsApp</span>
                                 </a>
                             ) : (
@@ -293,7 +280,7 @@ export function About({ model }: Props) {
     const hasDetails = Boolean(mission || vision || values.length);
 
     return (
-        <Section id="nosotros" title="Sobre nosotros" icon={Users}>
+        <Section id="nosotros" title="Sobre nosotros">
             <div className={cn('grid gap-8', hasDetails && 'lg:grid-cols-[1.2fr_1fr] lg:gap-10')}>
                 <div>
                     {history && (
@@ -377,7 +364,6 @@ export function Testimonials({ model }: Props) {
         <Section
             id="opiniones"
             title="Opiniones"
-            icon={Star}
             description={
                 rating ? (
                     <span className="inline-flex flex-wrap items-center gap-2">
@@ -428,7 +414,7 @@ export function Faq({ model }: Props) {
     const visible = expanded ? model.faqs : model.faqs.slice(0, FAQ_PREVIEW);
 
     return (
-        <Section id="preguntas" title="Preguntas frecuentes" icon={CircleHelp}>
+        <Section id="preguntas" title="Preguntas frecuentes">
             <div className="max-w-3xl divide-y rounded-2xl border bg-background">
                 {visible.map((f, i) => (
                     <Disclosure key={f.id ?? i} title={<span className="font-medium">{f.question}</span>}>
@@ -455,16 +441,12 @@ export function Payments({ model }: Props) {
         <Section
             id="pagos"
             title="Pagos y anticipos"
-            icon={CreditCard}
             description="Antes de transferir, verifica que el nombre del beneficiario coincida."
         >
             <div className="grid gap-3 sm:grid-cols-2">
                 {model.paymentCards.map((card, i) => (
                     <div key={card.id ?? i} className="rounded-2xl border bg-background p-5">
                         <div className="flex items-center gap-3">
-                            <span className="grid size-9 place-items-center rounded-lg bg-brand-muted text-brand-ink">
-                                <CreditCard className="size-4" aria-hidden />
-                            </span>
                             <div className="min-w-0">
                                 <p className="font-semibold">{card.bank}</p>
                                 <p className="truncate text-sm text-muted-foreground">{card.beneficiary}</p>
@@ -523,15 +505,13 @@ export function Contact({ model }: Props) {
     ].filter(Boolean) as { icon: LucideIcon; label: string; value: string; href?: string; external?: boolean }[];
 
     return (
-        <Section id="contacto" title="Contacto" icon={Phone}>
+        <Section id="contacto" title="Contacto">
             <div className="grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-start">
                 {rows.length > 0 && (
                     <dl className="divide-y rounded-2xl border bg-background">
                         {rows.map(({ icon: Icon, label, value, href, external }) => (
                             <div key={label} className="flex gap-4 p-4">
-                                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-muted text-brand-ink">
-                                    <Icon className="size-4" aria-hidden />
-                                </span>
+                                <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
                                 <div className="min-w-0">
                                     <dt className="text-sm text-muted-foreground">{label}</dt>
                                     <dd className="font-medium break-words">
