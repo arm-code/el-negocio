@@ -1,12 +1,15 @@
 // features/sales-notes/components/notes-list.tsx
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
-import { ChevronRight, FilePlus2, FileText, Receipt, RotateCw } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { ChevronRight, Pencil, Trash2, FilePlus2, FileText, Receipt, RotateCw } from 'lucide-react'
 import { noteTotal } from '../lib/calculations'
 import { formatCurrency, formatDate } from '../lib/format'
 import { useSalesNotesConfig } from '../provider'
 import type { Note } from '../types'
+import { SwipeRow, type SwipeSide } from './swipe-row'
 import { Card } from '@el-negocio/ui/card'
 import { Button } from '@el-negocio/ui/button'
 import { Skeleton } from '@el-negocio/ui/skeleton'
@@ -21,9 +24,15 @@ interface NotesListProps {
   isFiltered?: boolean
   onRetry: () => void
   onSelect: (note: Note) => void
+  /** Pide confirmar el borrado (deslizar a la izquierda, en móvil). */
+  onDelete: (note: Note) => void
 }
 
-export function NotesList({ notes, isLoading, isError, isFiltered, onRetry, onSelect }: NotesListProps) {
+export function NotesList({ notes, isLoading, isError, isFiltered, onRetry, onSelect, onDelete }: NotesListProps) {
+  const router = useRouter()
+  const { routes } = useSalesNotesConfig()
+  const [swiped, setSwiped] = useState<{ id: string; side: SwipeSide } | null>(null)
+
   if (isLoading) return <NotesSkeleton />
   if (isError) return <InlineError message="No se pudieron cargar tus notas." onRetry={onRetry} />
   if (notes.length === 0) return isFiltered ? <NoResults /> : <EmptyNotes />
@@ -36,6 +45,22 @@ export function NotesList({ notes, isLoading, isError, isFiltered, onRetry, onSe
 
           return (
             <li key={note.id}>
+              <SwipeRow
+                open={swiped?.id === note.id ? swiped.side : null}
+                onOpenChange={(side) => setSwiped(side ? { id: note.id, side } : null)}
+                endAction={{
+                  label: 'Eliminar',
+                  icon: <Trash2 className="size-5" aria-hidden="true" />,
+                  className: 'bg-destructive',
+                  onClick: () => onDelete(note),
+                }}
+                startAction={{
+                  label: 'Editar',
+                  icon: <Pencil className="size-5" aria-hidden="true" />,
+                  className: 'bg-primary',
+                  onClick: () => router.push(routes.edit(note.id)),
+                }}
+              >
               <Button
                 variant="ghost"
                 onClick={() => onSelect(note)}
@@ -76,6 +101,7 @@ export function NotesList({ notes, isLoading, isError, isFiltered, onRetry, onSe
 
                 <ChevronRight className="size-5 shrink-0 text-muted-foreground/50" aria-hidden="true" />
               </Button>
+              </SwipeRow>
             </li>
           )
         })}
