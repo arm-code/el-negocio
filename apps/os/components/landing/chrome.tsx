@@ -59,7 +59,8 @@ export function SiteHeader({
 }: {
     model: LandingModel; sections?: SectionLink[];
 }) {
-    // El nombre aparece en el header solo cuando el <h1> del Hero ya salió de pantalla
+    // El nombre aparece en el header cuando el <h1> del Hero ya salió de pantalla;
+    // si el <h1> es el servicio (no el nombre), el header lo muestra siempre
     const heroTitleVisible = useInView('inicio-title', '-56px 0px 0px 0px');
     const active = useActiveSection(sections.map((s) => s.id));
     const navRef = useRef<HTMLDivElement>(null);
@@ -89,7 +90,7 @@ export function SiteHeader({
                     <span
                         className={cn(
                             'truncate font-semibold transition-all duration-300',
-                            heroTitleVisible ? 'translate-y-1 opacity-0' : 'translate-y-0 opacity-100'
+                            heroTitleVisible && !model.description ? 'translate-y-1 opacity-0' : 'translate-y-0 opacity-100'
                         )}
                     >
                         {model.name}

@@ -179,17 +179,21 @@ export function Hero({ model }: Props) {
                         </p>
                     )}
 
-                    <h1
-                        id="inicio-title"
-                        className="mt-4 text-3xl font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl"
-                    >
-                        {model.name}
-                    </h1>
-
-                    {model.description && (
-                        <p className="mt-3 max-w-prose text-base leading-relaxed text-muted-foreground text-pretty sm:text-lg">
+                    {model.description ? (
+                        // Quien llega buscando un servicio lo lee primero; el nombre ya está en el header
+                        <h1
+                            id="inicio-title"
+                            className="mt-4 text-3xl font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl"
+                        >
                             {model.description}
-                        </p>
+                        </h1>
+                    ) : (
+                        <h1
+                            id="inicio-title"
+                            className="mt-4 text-3xl font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl"
+                        >
+                            {model.name}
+                        </h1>
                     )}
 
                     {rating && (

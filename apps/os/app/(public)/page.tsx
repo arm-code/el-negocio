@@ -29,16 +29,18 @@ export async function generateMetadata(): Promise<Metadata> {
 
   const data = (result.data as any).data ?? result.data;
   const name = data.name || data.config?.name || 'Negocio';
-  const description =
-    data.config?.description?.slice(0, 160) || `Conoce los servicios de ${name}.`;
+  const service = data.config?.description?.trim().slice(0, 160) || '';
+  const description = service || `Conoce los servicios de ${name}.`;
+  // Quien busca un servicio lo ve primero en la pestaña y al compartir
+  const title = service ? `${service} · ${name}` : name;
   const image = data.config?.gallery?.[0]?.url || data.logoUrl;
 
   return {
     // absolute: sin el sufijo de la plantilla, que repetiría el nombre
-    title: { absolute: name },
+    title: { absolute: title },
     description,
     // Vista previa al compartir por WhatsApp/Facebook
-    openGraph: { title: name, siteName: name, description, type: 'website', images: image ? [image] : undefined },
+    openGraph: { title, siteName: name, description, type: 'website', images: image ? [image] : undefined },
   };
 }
 
