@@ -72,6 +72,7 @@ const itemSchema = yup.object({
   kind: yup.string().oneOf(ITEM_KINDS.map((k) => k.value)).required(),
   unit: yup.string().oneOf(UNITS.map((u) => u.value)).required(),
   sku: yup.string().trim().max(100, 'Máximo 100 caracteres').optional(),
+  description: yup.string().trim().max(500, 'Máximo 500 caracteres').optional(),
   categoryId: yup.string().optional(),
   salePrice: optionalAmount(),
   rentPrice: optionalAmount(),
@@ -156,6 +157,7 @@ export default function ItemFormSheet({
         kind: item.kind,
         unit: item.unit,
         sku: item.sku ?? '',
+        description: item.description ?? '',
         categoryId: item.categoryId ?? undefined,
         salePrice: item.salePrice ?? undefined,
         rentPrice: item.rentPrice ?? undefined,
@@ -175,7 +177,7 @@ export default function ItemFormSheet({
     }
     setPhotoFile(null)
     setRemovePhoto(false)
-    setShowMore(Boolean(initialSku) && !item)
+    setShowMore((Boolean(initialSku) && !item) || Boolean(item?.description))
   }, [open, item, locations, reset, initialSku])
 
   const saveMutation = useMutation({
@@ -185,6 +187,7 @@ export default function ItemFormSheet({
         kind: data.kind as InventoryItemKind,
         unit: data.unit as InventoryUnit,
         sku: data.sku ?? '',
+        description: data.description ?? '',
         categoryId: data.categoryId || null,
         hasSerials: isCountedUnit(data.unit as InventoryUnit) && Boolean(data.hasSerials),
         salePrice: orNull(data.salePrice),
@@ -455,6 +458,26 @@ export default function ItemFormSheet({
                   />
                 </div>
               </section>
+
+              {/* Descripción */}
+              <div className="space-y-2">
+                <label htmlFor="item-description" className={LABEL}>
+                  Descripción <span className="font-normal">(opcional)</span>
+                </label>
+                <textarea
+                  id="item-description"
+                  maxLength={500}
+                  rows={3}
+                  placeholder="Marca, medidas, color… lo que no cabe en el nombre"
+                  aria-invalid={Boolean(errors.description)}
+                  className={cn(
+                    'flex min-h-20 w-full resize-none rounded-xl border border-input bg-background px-3 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                    errors.description && 'border-destructive'
+                  )}
+                  {...register('description')}
+                />
+                {errors.description && <p className="text-sm text-destructive">{errors.description.message}</p>}
+              </div>
 
               {/* Código */}
               <div className="space-y-2">

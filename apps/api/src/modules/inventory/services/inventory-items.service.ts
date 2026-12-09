@@ -168,7 +168,7 @@ export class InventoryItemsService {
       qb.andWhere('UPPER(item.sku) = UPPER(:sku)', { sku: query.sku.trim() });
     }
     if (query.search) {
-      qb.andWhere('(item.name ILIKE :search OR item.sku ILIKE :search)', {
+      qb.andWhere('(item.name ILIKE :search OR item.sku ILIKE :search OR item.description ILIKE :search)', {
         search: `%${query.search.trim()}%`,
       });
     }
@@ -239,6 +239,7 @@ export class InventoryItemsService {
           ownerId: businessId,
           name: dto.name.trim(),
           sku,
+          description: dto.description?.trim() || null,
           kind,
           hasSerials: dto.hasSerials ?? false,
           unit,
@@ -296,6 +297,8 @@ export class InventoryItemsService {
         await this.verifySkuUnique(businessId, sku, id);
       entity.sku = sku;
     }
+    if (dto.description !== undefined)
+      entity.description = dto.description?.trim() || null;
     if (dto.kind !== undefined && dto.kind !== entity.kind) {
       if (entity.stockOut > 0 && dto.kind !== InventoryItemKind.RETURN) {
         throw new ConflictException(

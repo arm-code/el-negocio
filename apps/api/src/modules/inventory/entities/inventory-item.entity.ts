@@ -45,6 +45,10 @@ export class InventoryItem extends BaseEntity {
   @Column({ type: 'varchar', length: 100, nullable: true })
   sku: string | null;
 
+  /** Detalles del artículo (marca, medidas, color…): así el nombre puede quedarse corto. */
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  description: string | null;
+
   @Column({
     type: 'enum',
     enum: InventoryItemKind,

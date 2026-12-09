@@ -71,6 +71,8 @@ export interface InventoryItem {
   id: string;
   name: string;
   sku: string | null;
+  /** Detalles del artículo; el nombre se queda corto. */
+  description: string | null;
   kind: InventoryItemKind;
   hasSerials: boolean;
   unit: InventoryUnit;
@@ -97,6 +99,7 @@ export interface InventoryItem {
 export interface CreateInventoryItemDto {
   name: string;
   sku?: string;
+  description?: string;
   kind?: InventoryItemKind;
   hasSerials?: boolean;
   unit?: InventoryUnit;

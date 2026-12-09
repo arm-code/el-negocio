@@ -147,6 +147,7 @@ export default function ItemDetailSheet({
           <p className="break-words text-sm text-muted-foreground">
             {[ITEM_KIND_LABEL[item.kind], item.categoryName, item.sku].filter(Boolean).join(' · ')}
           </p>
+          {item.description && <p className="whitespace-pre-line break-words text-[15px]">{item.description}</p>}
         </div>
 
         {item.photoUrl && (
