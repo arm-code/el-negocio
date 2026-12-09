@@ -15,7 +15,7 @@ const MAX_ACCOUNTS = 3
 
 /**
  * Nodo de exportación (PDF/PNG). Ancho fijo de 794px = hoja Carta.
- * IMPORTANTE: aquí solo van colores fijos (neutral-*, slate-*, emerald-*), nunca tokens del tema
+ * IMPORTANTE: aquí solo van colores fijos (neutral-*, violet-*), nunca tokens del tema
  * (text-success, bg-primary...). Los tokens cambian en modo oscuro y el documento
  * siempre debe salir igual: es lo que recibe el cliente.
  */
@@ -24,9 +24,9 @@ export function PrintSaleNoteDocument({ note, business }: SaleNoteDocumentProps)
   const businessName = business.name.trim() || 'Mi negocio'
   const isQuote = note.status === 'quote'
   const kind = isQuote ? 'Cotización' : 'Nota de venta'
-  // Un solo color de acento por documento: sobrio, y distingue la cotización de la venta
-  const accentBg = isQuote ? 'bg-slate-800' : 'bg-emerald-800'
-  const accentText = isQuote ? 'text-slate-800' : 'text-emerald-800'
+  // El violeta de la app (violet-600 es su color primario); fijo, porque el documento no sigue el tema
+  const accentBg = 'bg-violet-600'
+  const accentText = 'text-violet-700'
 
   const contact = [
     business.address,
@@ -88,15 +88,15 @@ export function PrintSaleNoteDocument({ note, business }: SaleNoteDocumentProps)
 
         {/* Cliente y, si se renta, el periodo */}
         <section className={cn('mt-8 grid gap-4', hasRent ? 'grid-cols-2' : 'grid-cols-1')}>
-          <div className="rounded-lg border border-neutral-200 p-4">
-            <h2 className="text-[11px] font-semibold uppercase tracking-widest text-neutral-500">Cliente</h2>
+          <div className="rounded-lg border border-violet-100 bg-violet-50/60 p-4">
+            <h2 className="text-[11px] font-semibold uppercase tracking-widest text-violet-700">Cliente</h2>
             <p className="mt-1.5 text-base font-semibold">{capitalizeWords(note.customer.name)}</p>
             {note.customer.phone && <p className="text-[13px] text-neutral-600">Tel. {note.customer.phone}</p>}
             {note.customer.address && <p className="text-[13px] text-neutral-600">{capitalize(note.customer.address)}</p>}
           </div>
           {hasRent && (
-            <div className="rounded-lg border border-neutral-200 p-4">
-              <h2 className="text-[11px] font-semibold uppercase tracking-widest text-neutral-500">Periodo de renta</h2>
+            <div className="rounded-lg border border-violet-100 bg-violet-50/60 p-4">
+              <h2 className="text-[11px] font-semibold uppercase tracking-widest text-violet-700">Periodo de renta</h2>
               <dl className="mt-1.5 space-y-0.5 text-[13px]">
                 {note.rentOutDate && (
                   <div className="flex gap-2">
@@ -128,7 +128,7 @@ export function PrintSaleNoteDocument({ note, business }: SaleNoteDocumentProps)
           </thead>
           <tbody>
             {note.items.map((item, index) => (
-              <tr key={item.id} className={cn('border-b border-neutral-200 align-top', index % 2 === 1 && 'bg-neutral-50')}>
+              <tr key={item.id} className={cn('border-b border-neutral-200 align-top', index % 2 === 1 && 'bg-violet-50/40')}>
                 <td className="px-3 py-3 text-center tabular-nums text-neutral-400">{index + 1}</td>
                 <td className="px-3 py-3">
                   <span className="font-semibold">{capitalize(item.description)}</span>
