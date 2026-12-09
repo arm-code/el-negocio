@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, type ReactNode } from 'react'
-import { cn } from '@el-negocio/ui/utils'
+import { cn } from '../lib/utils'
 
 const ACTION_WIDTH = 88
 /** Cuánto hay que arrastrar para que la fila se quede abierta. */

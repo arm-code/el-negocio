@@ -1,7 +1,9 @@
 'use client'
 
-import { ChevronRight } from 'lucide-react'
+import { useState } from 'react'
+import { ChevronRight, Pencil, Trash2 } from 'lucide-react'
 import { Card } from '@el-negocio/ui/card'
+import { SwipeRow, type SwipeSide } from '@el-negocio/ui/swipe-row'
 import { LABEL } from '@el-negocio/ui/detail'
 import { describeDate, formatCurrency } from '@el-negocio/ui/display'
 import { cn } from '@el-negocio/ui/utils'
@@ -23,7 +25,18 @@ function groupByDay(movements: Movement[]) {
   return groups
 }
 
-export function MovementList({ movements, onSelect }: { movements: Movement[]; onSelect: (m: Movement) => void }) {
+interface MovementListProps {
+  movements: Movement[]
+  onSelect: (m: Movement) => void
+  /** Deslizar a la derecha (móvil). */
+  onEdit: (m: Movement) => void
+  /** Deslizar a la izquierda (móvil): quien llama pide confirmar. */
+  onDelete: (m: Movement) => void
+}
+
+export function MovementList({ movements, onSelect, onEdit, onDelete }: MovementListProps) {
+  const [swiped, setSwiped] = useState<{ id: string; side: SwipeSide } | null>(null)
+
   return (
     <div className="space-y-5">
       {groupByDay(movements).map((group) => (
@@ -33,7 +46,24 @@ export function MovementList({ movements, onSelect }: { movements: Movement[]; o
             <ul className="divide-y">
               {group.items.map((movement) => (
                 <li key={movement.id}>
-                  <MovementRow movement={movement} onSelect={onSelect} />
+                  <SwipeRow
+                    open={swiped?.id === movement.id ? swiped.side : null}
+                    onOpenChange={(side) => setSwiped(side ? { id: movement.id, side } : null)}
+                    endAction={{
+                      label: 'Borrar',
+                      icon: <Trash2 className="size-5" aria-hidden="true" />,
+                      className: 'bg-destructive',
+                      onClick: () => onDelete(movement),
+                    }}
+                    startAction={{
+                      label: 'Editar',
+                      icon: <Pencil className="size-5" aria-hidden="true" />,
+                      className: 'bg-primary',
+                      onClick: () => onEdit(movement),
+                    }}
+                  >
+                    <MovementRow movement={movement} onSelect={onSelect} />
+                  </SwipeRow>
                 </li>
               ))}
             </ul>
