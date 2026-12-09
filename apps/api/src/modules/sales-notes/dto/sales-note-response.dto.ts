@@ -11,6 +11,9 @@ export class SalesNoteItemResponseDto {
   @ApiProperty({ example: 'Mesa tablón rectangular 2.40m' })
   concept: string;
 
+  @ApiPropertyOptional({ description: 'Detalle del concepto; vacío si no tiene.' })
+  detail: string | null;
+
   @ApiProperty({ example: 2 })
   quantity: number;
 
@@ -32,6 +35,7 @@ export class SalesNoteItemResponseDto {
     dto.quantity = Number(entity.quantity ?? 0);
     dto.unitPrice = Number(entity.unitPrice ?? 0);
     dto.amount = Number(entity.amount ?? 0);
+    dto.detail = entity.detail ?? null;
     dto.inventoryItemId = entity.inventoryItemId ?? null;
     return dto;
   }

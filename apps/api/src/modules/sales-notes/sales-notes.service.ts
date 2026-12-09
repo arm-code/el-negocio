@@ -332,6 +332,7 @@ export class SalesNotesService {
     const amount = Number((qty * price).toFixed(2));
     return this.noteRepository.manager.create(SalesNoteItem, {
       concept: item.concept?.trim() ?? '',
+      detail: item.detail?.trim() || null,
       quantity: qty.toFixed(2),
       unitPrice: price.toFixed(2),
       amount: amount.toFixed(2),

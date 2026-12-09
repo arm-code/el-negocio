@@ -19,6 +19,15 @@ export class CreateSalesNoteItemDto {
   @MaxLength(255)
   concept: string;
 
+  @ApiPropertyOptional({
+    description:
+      'Detalle del concepto (p. ej. la descripción del artículo del inventario).',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  detail?: string | null;
+
   @ApiProperty({
     description: 'Cantidad de artículos o días.',
     example: 2,

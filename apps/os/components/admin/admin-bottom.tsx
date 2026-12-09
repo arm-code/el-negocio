@@ -33,7 +33,7 @@ export function AdminBottomNav() {
     const moreActive = menuOpen || !items.some((item) => isActive(pathname, item))
 
     return (
-        <nav className="fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+        <nav className="fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden [html[data-typing]_&]:hidden">
             <ul className="mx-auto flex h-16 max-w-lg items-stretch justify-around px-2">
                 {items.map((item) => {
                     const active = !menuOpen && isActive(pathname, item)

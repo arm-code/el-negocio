@@ -49,6 +49,7 @@ export class InventoryItemResponseDto {
   @ApiProperty() id: string;
   @ApiProperty() name: string;
   @ApiPropertyOptional() sku: string | null;
+  @ApiPropertyOptional() description: string | null;
   @ApiProperty({ enum: InventoryItemKind }) kind: InventoryItemKind;
   @ApiProperty() hasSerials: boolean;
   @ApiProperty({ enum: InventoryUnit }) unit: InventoryUnit;
@@ -87,6 +88,7 @@ export class InventoryItemResponseDto {
     dto.id = e.id;
     dto.name = e.name;
     dto.sku = e.sku;
+    dto.description = e.description;
     dto.kind = e.kind;
     dto.hasSerials = e.hasSerials;
     dto.unit = e.unit;

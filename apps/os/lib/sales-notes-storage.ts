@@ -25,6 +25,7 @@ function toNote(note: SalesNote): Note {
     items: note.items.map((item) => ({
       id: item.id,
       description: item.concept,
+      detail: item.detail ?? undefined,
       quantity: Number(item.quantity),
       unitPrice: Number(item.unitPrice),
       inventoryItemId: item.inventoryItemId ?? undefined,
@@ -54,6 +55,7 @@ function toPayload(input: NoteInput) {
     ivaRate: input.ivaRate,
     items: input.items.map((item) => ({
       concept: item.description,
+      detail: item.detail ?? null,
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       inventoryItemId: item.inventoryItemId ?? null,
@@ -126,12 +128,53 @@ export const apiNotesStorage: NotesStorage = {
   },
 }
 
+const logoCache = new Map<string, string>()
+
+/**
+ * El logo como data URL: así el documento exportado lo lleva siempre (sin depender de
+ * que el rasterizador pueda bajarlo). Si no se puede leer, se usa la URL tal cual.
+ */
+async function logoAsDataUrl(url: string): Promise<string> {
+  const cached = logoCache.get(url)
+  if (cached) return cached
+  try {
+    const res = await fetch(url, { cache: 'force-cache' })
+    if (!res.ok) return url
+    const blob = await res.blob()
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result))
+      reader.onerror = () => reject(reader.error)
+      reader.readAsDataURL(blob)
+    })
+    logoCache.set(url, dataUrl)
+    return dataUrl
+  } catch {
+    return url
+  }
+}
+
 // Solo lectura (sin `save`): los datos del negocio se editan en Configuración.
 export const apiBusinessInfoStorage: BusinessInfoStorage = {
   staleTime: 0,
 
   async get() {
     const config = await financeApi.getConfig()
-    return { name: config.name ?? '', phone: config.phone ?? '' }
+    return {
+      name: config.name ?? '',
+      phone: config.phone ?? '',
+      logoUrl: config.logoUrl ? await logoAsDataUrl(config.logoUrl) : undefined,
+      whatsapp: config.whatsapp || undefined,
+      email: config.email || undefined,
+      address: config.address || undefined,
+      openingHours: config.openingHours || undefined,
+      terms: config.termsAndConditions?.trim() || undefined,
+      paymentAccounts: (config.paymentCards ?? []).map((card) => ({
+        bank: card.bank,
+        beneficiary: card.beneficiary,
+        clabe: card.clabe || undefined,
+        cardNumber: card.cardNumber || undefined,
+      })),
+    }
   },
 }

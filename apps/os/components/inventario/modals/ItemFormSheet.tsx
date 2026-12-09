@@ -43,6 +43,8 @@ const EDITABLE_STATUSES: readonly { value: InventoryItemStatus; label: string }[
 ]
 
 const PHOTO_MAX_BYTES = 10 * 1024 * 1024
+/** Tope al teclear el nombre: corto, como se lo dirías al cliente. */
+const NAME_MAX = 80
 
 /* ─── Validación ────────────────────────────────────────────────────────── */
 
@@ -65,10 +67,12 @@ const optionalQuantity = () =>
     .optional()
 
 const itemSchema = yup.object({
+  // Al teclear el tope es NAME_MAX (80); aquí sigue en 200 para poder corregir artículos con nombres largos de antes
   name: yup.string().trim().required('Escribe el nombre').max(200, 'Máximo 200 caracteres'),
   kind: yup.string().oneOf(ITEM_KINDS.map((k) => k.value)).required(),
   unit: yup.string().oneOf(UNITS.map((u) => u.value)).required(),
   sku: yup.string().trim().max(100, 'Máximo 100 caracteres').optional(),
+  description: yup.string().trim().max(500, 'Máximo 500 caracteres').optional(),
   categoryId: yup.string().optional(),
   salePrice: optionalAmount(),
   rentPrice: optionalAmount(),
@@ -128,6 +132,7 @@ export default function ItemFormSheet({
     defaultValues: { kind: 'sell', unit: 'pz' },
   })
 
+  const nameLength = (watch('name') ?? '').length
   const kind = watch('kind') as InventoryItemKind
   const unit = watch('unit') as InventoryUnit
   const categoryId = watch('categoryId')
@@ -152,6 +157,7 @@ export default function ItemFormSheet({
         kind: item.kind,
         unit: item.unit,
         sku: item.sku ?? '',
+        description: item.description ?? '',
         categoryId: item.categoryId ?? undefined,
         salePrice: item.salePrice ?? undefined,
         rentPrice: item.rentPrice ?? undefined,
@@ -171,7 +177,7 @@ export default function ItemFormSheet({
     }
     setPhotoFile(null)
     setRemovePhoto(false)
-    setShowMore(Boolean(initialSku) && !item)
+    setShowMore((Boolean(initialSku) && !item) || Boolean(item?.description))
   }, [open, item, locations, reset, initialSku])
 
   const saveMutation = useMutation({
@@ -181,6 +187,7 @@ export default function ItemFormSheet({
         kind: data.kind as InventoryItemKind,
         unit: data.unit as InventoryUnit,
         sku: data.sku ?? '',
+        description: data.description ?? '',
         categoryId: data.categoryId || null,
         hasSerials: isCountedUnit(data.unit as InventoryUnit) && Boolean(data.hasSerials),
         salePrice: orNull(data.salePrice),
@@ -290,12 +297,21 @@ export default function ItemFormSheet({
             id="item-name"
             autoFocus={!isEditing}
             autoComplete="off"
-            maxLength={200}
+            maxLength={NAME_MAX}
             placeholder="Ej. Cemento gris 50 kg"
             aria-invalid={Boolean(errors.name)}
             className={cn('h-12 rounded-xl text-base', errors.name && 'border-destructive')}
             {...register('name')}
           />
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-xs text-muted-foreground">Un nombre corto, como lo dirías al cliente.</p>
+            <span
+              className={cn('shrink-0 text-xs tabular-nums text-muted-foreground', nameLength >= NAME_MAX && 'text-destructive')}
+              aria-hidden="true"
+            >
+              {nameLength}/{NAME_MAX}
+            </span>
+          </div>
           {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
         </div>
 
@@ -442,6 +458,26 @@ export default function ItemFormSheet({
                   />
                 </div>
               </section>
+
+              {/* Descripción */}
+              <div className="space-y-2">
+                <label htmlFor="item-description" className={LABEL}>
+                  Descripción <span className="font-normal">(opcional)</span>
+                </label>
+                <textarea
+                  id="item-description"
+                  maxLength={500}
+                  rows={3}
+                  placeholder="Marca, medidas, color… lo que no cabe en el nombre"
+                  aria-invalid={Boolean(errors.description)}
+                  className={cn(
+                    'flex min-h-20 w-full resize-none rounded-xl border border-input bg-background px-3 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                    errors.description && 'border-destructive'
+                  )}
+                  {...register('description')}
+                />
+                {errors.description && <p className="text-sm text-destructive">{errors.description.message}</p>}
+              </div>
 
               {/* Código */}
               <div className="space-y-2">

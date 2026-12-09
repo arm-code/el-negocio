@@ -36,6 +36,15 @@ export class CreateInventoryItemDto {
   sku?: string;
 
   @ApiPropertyOptional({
+    example: 'Plegable, color blanco, 183 x 76 cm',
+    description: 'Detalles del artículo. El nombre se queda corto.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  description?: string;
+
+  @ApiPropertyOptional({
     enum: InventoryItemKind,
     default: InventoryItemKind.SELL,
   })

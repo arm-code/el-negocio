@@ -9,6 +9,8 @@ export interface Customer {
 export interface NoteItem {
   id: string
   description: string
+  /** Detalle del artículo al armar la nota (copia de la descripción del inventario). */
+  detail?: string
   quantity: number
   unitPrice: number
   /** Artículo del catálogo (inventario) de este concepto; si falta, es un concepto libre. */
@@ -46,4 +48,21 @@ export interface NoteTotals {
 export interface BusinessInfo {
   name: string
   phone: string
+  /** Logo del negocio; mejor como data URL para que salga siempre al exportar. */
+  logoUrl?: string
+  whatsapp?: string
+  email?: string
+  address?: string
+  openingHours?: string
+  /** Términos y condiciones que van al pie del documento. */
+  terms?: string
+  /** Cuentas donde el cliente puede pagar. */
+  paymentAccounts?: PaymentAccount[]
+}
+
+export interface PaymentAccount {
+  bank: string
+  beneficiary: string
+  clabe?: string
+  cardNumber?: string
 }

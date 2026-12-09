@@ -37,6 +37,10 @@ interface ConceptFieldProps {
   linkedPending?: boolean
   onPick: (item: CatalogItem) => void
   onUnlink: () => void
+  /** Al pulsar Enter / "Siguiente" del teclado: pasa al campo que sigue. */
+  onEnter?: () => void
+  /** La lista de resultados va en el flujo (no flotando): para usarlo dentro de una hoja con scroll. */
+  inline?: boolean
 }
 
 /**
@@ -53,6 +57,8 @@ export function ConceptField({
   linkedPending,
   onPick,
   onUnlink,
+  onEnter,
+  inline,
 }: ConceptFieldProps) {
   const listId = useId()
   const [focused, setFocused] = useState(false)
@@ -103,7 +109,15 @@ export function ConceptField({
             onFocus={() => setFocused(true)}
             // Deja que el toque en una opción llegue antes de cerrar la lista
             onBlur={() => setTimeout(() => setFocused(false), 150)}
-            onKeyDown={(e) => e.key === 'Escape' && setDismissed(true)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setDismissed(true)
+              else if (e.key === 'Enter' && onEnter && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                setDismissed(true)
+                onEnter()
+              }
+            }}
+            enterKeyHint="next"
             placeholder={isLinked ? 'Ej. Renta de mesa y sillas' : 'Escribe para buscar en tu inventario'}
             autoCapitalize="sentences"
             maxLength={maxLength}
@@ -132,7 +146,10 @@ export function ConceptField({
           <ul
             id={listId}
             role="listbox"
-            className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-xl border bg-popover p-1 shadow-lg"
+            className={cn(
+              'mt-1 max-h-72 overflow-y-auto rounded-xl border bg-popover p-1 shadow-lg',
+              !inline && 'absolute inset-x-0 top-full z-20'
+            )}
           >
             {search.isFetching && results.length === 0 && (
               <li className="flex items-center gap-2 px-3 py-3 text-sm text-muted-foreground">
