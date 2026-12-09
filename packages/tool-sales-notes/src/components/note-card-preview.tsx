@@ -21,12 +21,14 @@ export function NoteCardPreview({ note }: { note: Note }) {
 
   return (
     <div className="space-y-8">
-      <DetailSummary>
-        <DetailDateRow value={note.createdAt} emptyText="Sin fecha" />
-        <DetailAmountRow amount={totals.total} />
-      </DetailSummary>
+      <DetailSection title="Resumen" ruled>
+        <DetailSummary plain>
+          <DetailDateRow value={note.createdAt} emptyText="Sin fecha" />
+          <DetailAmountRow amount={totals.total} />
+        </DetailSummary>
+      </DetailSection>
 
-      <DetailSection title="Cliente">
+      <DetailSection title="Cliente" ruled>
         <div>
           <p className="text-base font-medium">{capitalizeWords(note.customer.name)}</p>
           {note.customer.phone && (
@@ -43,7 +45,7 @@ export function NoteCardPreview({ note }: { note: Note }) {
         {phone && <ContactButtons phone={phone} message={`Hola, te escribo sobre tu ${kind} ${note.folio}.`} />}
       </DetailSection>
 
-      <DetailSection title="Conceptos">
+      <DetailSection title="Conceptos" ruled>
         {note.items.length === 0 ? (
           <p className="text-[15px] text-muted-foreground">Esta {kind} no tiene conceptos.</p>
         ) : (
@@ -84,7 +86,7 @@ export function NoteCardPreview({ note }: { note: Note }) {
       </DetailSection>
 
       {note.notes && (
-        <DetailSection title="Observaciones">
+        <DetailSection title="Observaciones" ruled>
           <p className="whitespace-pre-line text-base leading-relaxed text-pretty">{capitalize(note.notes)}</p>
         </DetailSection>
       )}

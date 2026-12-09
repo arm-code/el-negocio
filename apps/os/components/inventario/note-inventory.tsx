@@ -193,8 +193,8 @@ function loanList(loans: InventoryLoan[], pendingOnly = false): string {
 
 function Box({ children }: { children: React.ReactNode }) {
   return (
-    <section aria-label="Inventario" className="space-y-3 rounded-xl border bg-muted/30 p-4">
-      <h3 className="text-sm font-semibold">Inventario</h3>
+    <section aria-label="Inventario" className="space-y-3">
+      <h3 className="border-b pb-2 text-sm font-medium text-muted-foreground">Inventario</h3>
       {children}
     </section>
   )

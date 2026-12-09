@@ -13,6 +13,11 @@ interface AppBottomSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   title?: string
+  /**
+   * El título se queda solo para lectores de pantalla y el encabezado se reduce a los botones;
+   * quien lo usa muestra el título completo dentro del cuerpo (útil con títulos largos).
+   */
+  hideTitle?: boolean
   description?: string
   headerAction?: React.ReactNode
   footer?: React.ReactNode
@@ -35,6 +40,7 @@ export function AppBottomSheet({
   open,
   onOpenChange,
   title,
+  hideTitle,
   description,
   headerAction,
   footer,
@@ -48,10 +54,10 @@ export function AppBottomSheet({
 
   // shrink-0: el encabezado nunca se encoge ni se desplaza; siempre se ve el botón de cerrar.
   const header = (
-    <div className="flex min-h-14 shrink-0 items-center gap-1 border-b py-2 pl-4 pr-2">
+    <div className={cn("flex shrink-0 items-center gap-1 py-2 pl-4 pr-2", hideTitle ? "min-h-12" : "min-h-14 border-b")}>
       <div className="min-w-0 flex-1">
-        {title && <h2 className="truncate text-base font-semibold">{title}</h2>}
-        {description && <p className="truncate text-sm text-muted-foreground">{description}</p>}
+        {title && !hideTitle && <h2 className="truncate text-base font-semibold">{title}</h2>}
+        {description && !hideTitle && <p className="truncate text-sm text-muted-foreground">{description}</p>}
       </div>
       {headerAction}
       <Button

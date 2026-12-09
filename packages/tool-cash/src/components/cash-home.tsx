@@ -165,7 +165,12 @@ export function CashHome({ headerAction }: CashHomeProps) {
           />
         ) : (
           <>
-            <MovementList movements={movements} onSelect={setSelected} />
+            <MovementList
+              movements={movements}
+              onSelect={setSelected}
+              onEdit={(movement) => setForm({ editId: movement.id })}
+              onDelete={setToDelete}
+            />
             <LoadMore
               hasNextPage={list.hasNextPage}
               isFetching={list.isFetchingNextPage}

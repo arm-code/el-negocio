@@ -23,7 +23,7 @@ import { amountDue } from '../lib/money'
 import { dayName, groupEvents, tabOf, timeName, type Tab } from '../lib/when'
 import type { AgendaEvent, EventStatus } from '../types'
 import { EventDetail } from './event-detail'
-import { EventForm, type FormTarget } from './event-form'
+import { EventForm, type ExtraBlock, type FormTarget } from './event-form'
 
 const TABS: readonly { value: Tab; label: string; empty: string }[] = [
   { value: 'pending', label: 'Pendientes', empty: 'No tienes nada pendiente' },
@@ -52,19 +52,28 @@ interface AgendaHomeProps {
   headerAction?: ReactNode
   /** Abre de una vez la captura, p. ej. al llegar desde un acceso "Agendar". */
   startNew?: boolean
-  /** Secciones propias de la aplicación en el detalle de lo agendado. */
-  renderExtra?: (event: AgendaEvent) => ReactNode
+  /**
+   * Secciones propias de la aplicación en el detalle de lo agendado. `wanted` son las
+   * llaves de `extraBlocks` que se pidieron al agendar: la aplicación decide qué mostrar.
+   */
+  renderExtra?: (event: AgendaEvent, wanted: string[]) => ReactNode
+  /** Datos opcionales propios de la aplicación que se ofrecen al agendar algo nuevo. */
+  extraBlocks?: ExtraBlock[]
+  /** Hook que dice qué de `extraBlocks` ya tiene algo ligado a un evento. */
+  useUsedExtras?: (event?: AgendaEvent) => string[]
   /** Abre de una vez el detalle de algo agendado, p. ej. al volver de crear su nota. */
   openEventId?: string
 }
 
-export function AgendaHome({ headerAction, startNew, renderExtra, openEventId }: AgendaHomeProps) {
+export function AgendaHome({ headerAction, startNew, renderExtra, extraBlocks, useUsedExtras, openEventId }: AgendaHomeProps) {
   const { routes, copy } = useAgendaConfig()
   const [tab, setTab] = useState<Tab>('pending')
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(openEventId ?? null)
   const [form, setForm] = useState<FormTarget | null>(startNew ? { new: true } : null)
   const [toDelete, setToDelete] = useState<AgendaEvent | null>(null)
+  /** Lo extra que se pidió al agendar; solo vale para abrir el detalle recién creado. */
+  const [wanted, setWanted] = useState<string[]>([])
 
   const { data: events, isError, refetch } = useEvents()
   const setStatus = useSetStatus()
@@ -226,7 +235,10 @@ export function AgendaHome({ headerAction, startNew, renderExtra, openEventId }:
       <EventDetail
         event={selected}
         isChanging={setStatus.isPending}
-        onClose={() => setSelectedId(null)}
+        onClose={() => {
+          setSelectedId(null)
+          setWanted([])
+        }}
         onEdit={(event) => {
           setSelectedId(null)
           setForm({ editId: event.id })
@@ -236,14 +248,21 @@ export function AgendaHome({ headerAction, startNew, renderExtra, openEventId }:
           setSelectedId(null)
           setToDelete(event)
         }}
-        renderExtra={renderExtra}
+        renderExtra={renderExtra && ((event) => renderExtra(event, wanted))}
       />
 
       <EventForm
         target={form}
+        extraBlocks={extraBlocks}
+        useUsedExtras={useUsedExtras}
         onClose={() => setForm(null)}
-        onSaved={(event) => {
+        onSaved={(event, extras) => {
           setForm(null)
+          // Pidió algo extra (p. ej. una nota): se abre el detalle para que lo haga de una vez
+          if (extras.length > 0) {
+            setWanted(extras)
+            setSelectedId(event.id)
+          }
           // Lleva a donde quedó, para que se vea que sí se guardó
           setTab(tabOf(event))
           setQuery('')

@@ -127,7 +127,7 @@ export default function ItemDetailSheet({
       open={isOpen}
       onOpenChange={(open) => !open && onClose()}
       title={item.name}
-      description={[ITEM_KIND_LABEL[item.kind], item.categoryName, item.sku].filter(Boolean).join(' · ')}
+      hideTitle
       headerAction={
         <Button
           variant="ghost"
@@ -141,13 +141,21 @@ export default function ItemDetailSheet({
       }
     >
       <div className="space-y-8">
+        {/* Nombre completo en el cuerpo (en la barra se cortaba) y, debajo, de qué tipo es */}
+        <div className="space-y-1">
+          <h2 className="text-balance break-words text-xl font-semibold leading-snug">{item.name}</h2>
+          <p className="break-words text-sm text-muted-foreground">
+            {[ITEM_KIND_LABEL[item.kind], item.categoryName, item.sku].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+
         {item.photoUrl && (
           // eslint-disable-next-line @next/next/no-img-element -- las fotos se sirven desde el API
           <img src={item.photoUrl} alt={item.name} className="max-h-56 w-full rounded-xl border object-contain" />
         )}
 
         {/* Cuánto hay */}
-        <section aria-label="Cuánto hay" className="space-y-2">
+        <DetailSection title="Cuánto hay" ruled>
           <div className="flex divide-x rounded-xl border">
             {isReturn ? (
               <>
@@ -174,7 +182,7 @@ export default function ItemDetailSheet({
               </Button>
             </div>
           )}
-        </section>
+        </DetailSection>
 
         {/* Qué hacer */}
         <section aria-label="Acciones" className="flex gap-2">
@@ -202,7 +210,7 @@ export default function ItemDetailSheet({
 
         {/* Quién lo tiene */}
         {isReturn && (loansQuery.isLoading || loans.length > 0) && (
-          <DetailSection title="Quién lo tiene">
+          <DetailSection title="Quién lo tiene" ruled>
             {loansQuery.isLoading ? (
               <Skeleton className="h-14 w-full rounded-xl" />
             ) : (
@@ -251,14 +259,14 @@ export default function ItemDetailSheet({
 
         {/* Cuántos quedan libres por día */}
         {isReturn && item.stock.total > 0 && (
-          <DetailSection title="Libres los próximos días">
+          <DetailSection title="Libres los próximos días" ruled>
             <AvailabilityStrip itemId={item.id} unit={item.unit} />
           </DetailSection>
         )}
 
         {/* Dónde está: solo si hay más de un lugar */}
         {showPlaces && item.locations.length > 0 && (
-          <DetailSection title="Dónde está">
+          <DetailSection title="Dónde está" ruled>
             <dl className="divide-y rounded-xl border">
               {item.locations.map((loc) => (
                 <Row key={loc.locationId ?? 'none'} label={loc.locationName ?? 'Sin lugar'}>
@@ -273,7 +281,7 @@ export default function ItemDetailSheet({
         )}
 
         {/* Historial */}
-        <DetailSection title="Historial">
+        <DetailSection title="Historial" ruled>
           {historyQuery.isLoading ? (
             <Skeleton className="h-32 w-full rounded-xl" />
           ) : history.length === 0 ? (
@@ -295,7 +303,7 @@ export default function ItemDetailSheet({
         </DetailSection>
 
         {(sale || rent || cost) && (
-          <DetailSection title={cost ? 'Precio, costo y ganancia' : 'Precio'}>
+          <DetailSection title={cost ? 'Precio, costo y ganancia' : 'Precio'} ruled>
             <dl className="divide-y rounded-xl border">
               {rent && <Row label="Renta">{rent}</Row>}
               {sale && <Row label="Venta">{sale}</Row>}
@@ -309,7 +317,7 @@ export default function ItemDetailSheet({
           </DetailSection>
         )}
 
-        <DetailSection title="Información">
+        <DetailSection title="Información" ruled>
           <dl className="divide-y rounded-xl border">
             <Row label="Qué pasa con él">{ITEM_KIND_LABEL[item.kind]}</Row>
             <Row label="Se cuenta en">{UNITS.find((u) => u.value === item.unit)?.label ?? item.unit}</Row>

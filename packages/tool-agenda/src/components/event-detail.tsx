@@ -78,6 +78,7 @@ export function EventDetail({
       open={event !== null}
       onOpenChange={(isOpen) => !isOpen && onClose()}
       title={event?.title ?? ''}
+      hideTitle
       headerAction={
         event && (
           <Button
@@ -108,20 +109,31 @@ export function EventDetail({
     >
       {event && (
         <div className="space-y-6">
-          <div className="rounded-xl bg-muted/60 px-4 py-3">
-            <p className="text-lg font-semibold">{dayName(event.date)}</p>
-            {event.time && <p className="text-base text-muted-foreground">{timeName(event.time)}</p>}
-            {note && (
-              <p className={cn('mt-1 text-sm font-medium', note.className)}>
-                {note.text}
-                {event.status === 'delivered' && event.needsReturn && ' · falta que lo devuelvan'}
+          {/* Título completo en el cuerpo (en la barra se cortaba) y, debajo, los detalles */}
+          <div className="space-y-1">
+            <h2 className="text-balance break-words text-xl font-semibold leading-snug">{event.title}</h2>
+            {event.notes && (
+              <p className="whitespace-pre-line break-words text-pretty text-sm leading-relaxed text-muted-foreground">
+                {event.notes}
               </p>
             )}
-            {event.folio && <p className="mt-1 text-sm text-muted-foreground">{event.folio}</p>}
           </div>
 
+          <DetailSection title="Cuándo" ruled>
+            <div>
+              <p className="text-base font-medium">{dayName(event.date)}</p>
+              {event.time && <p className="text-[15px] text-muted-foreground">{timeName(event.time)}</p>}
+              {note && (
+                <p className={cn('mt-1 text-sm font-medium', note.className)}>
+                  {note.text}
+                  {event.status === 'delivered' && event.needsReturn && ' · falta que lo devuelvan'}
+                </p>
+              )}
+            </div>
+          </DetailSection>
+
           {(event.clientName || event.clientPhone) && (
-            <DetailSection title="Cliente">
+            <DetailSection title="Cliente" ruled>
               <div>
                 {event.clientName && <p className="text-base font-medium">{event.clientName}</p>}
                 {event.clientPhone && (
@@ -147,7 +159,7 @@ export function EventDetail({
           )}
 
           {event.place && (
-            <DetailSection title="Lugar">
+            <DetailSection title="Lugar" ruled>
               <p className="text-pretty text-base leading-relaxed">{event.place}</p>
               <Button asChild variant="outline" className={cn(TOUCH, 'w-full')}>
                 <a
@@ -165,14 +177,8 @@ export function EventDetail({
           {showCharge && <ChargeSection key={event.id} event={event} />}
 
           {event.guarantee && (
-            <DetailSection title="Garantía">
+            <DetailSection title="Garantía" ruled>
               <p className="text-pretty text-base leading-relaxed">{event.guarantee}</p>
-            </DetailSection>
-          )}
-
-          {event.notes && (
-            <DetailSection title="Notas">
-              <p className="whitespace-pre-line text-pretty text-base leading-relaxed">{event.notes}</p>
             </DetailSection>
           )}
 

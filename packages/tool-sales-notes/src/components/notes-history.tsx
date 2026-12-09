@@ -142,6 +142,7 @@ export function NotesHistory() {
           isFiltered={hasNotes}
           onRetry={() => refetch()}
           onSelect={setSelected}
+          onDelete={setNoteToDelete}
         />
       </section>
 
