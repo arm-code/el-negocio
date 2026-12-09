@@ -5,7 +5,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { AgendaHome } from '@el-negocio/tool-agenda'
-import { AgendaExtras } from '@/components/events/agenda-extras'
+import { AGENDA_EXTRA_BLOCKS, AgendaExtras, useUsedExtras } from '@/components/events/agenda-extras'
 import { ListSkeleton } from '@/components/ui/states'
 
 const PATH = '/tools/eventos'
@@ -16,12 +16,19 @@ function Agenda() {
   // Se lee una sola vez, al entrar
   const [openEventId] = useState(() => params.get('evento') ?? undefined)
 
-  // Ya leído: recargar la pantalla no debe volver a abrirlo
+  // Ya leÃ­do: recargar la pantalla no debe volver a abrirlo
   useEffect(() => {
     if (params.size > 0) router.replace(PATH, { scroll: false })
   }, [params, router])
 
-  return <AgendaHome openEventId={openEventId} renderExtra={(event) => <AgendaExtras event={event} />} />
+  return (
+    <AgendaHome
+      openEventId={openEventId}
+      extraBlocks={AGENDA_EXTRA_BLOCKS}
+      useUsedExtras={useUsedExtras}
+      renderExtra={(event, wanted) => <AgendaExtras event={event} wanted={wanted} />}
+    />
+  )
 }
 
 export default function AgendaPage() {

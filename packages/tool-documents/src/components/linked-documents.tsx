@@ -20,12 +20,14 @@ interface LinkedDocumentsProps {
   openHref: (documentId: string) => string
   /** A dónde ir para hacer uno; sin esto no se ofrece. */
   newHref?: string
+  /** Sin documentos, la sección se oculta a menos que se pida verla (p. ej. al agregar uno). */
+  showEmpty?: boolean
 }
 
-export function LinkedDocuments({ eventId, openHref, newHref }: LinkedDocumentsProps) {
+export function LinkedDocuments({ eventId, openHref, newHref, showEmpty = true }: LinkedDocumentsProps) {
   const { data, isError, refetch } = useDocuments()
   const linked = (data ?? []).filter((d) => d.eventId === eventId).sort((a, b) => b.folio - a.folio)
-  if (data && linked.length === 0 && !newHref) return null
+  if (data && linked.length === 0 && (!newHref || !showEmpty)) return null
 
   return (
     <DetailSection title="Documentos">

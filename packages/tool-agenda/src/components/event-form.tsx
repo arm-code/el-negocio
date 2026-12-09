@@ -18,7 +18,7 @@ import { useEvent, useEvents, usePaymentMethods, useRecordPayment, useSaveEvent 
 import { useAgendaConfig } from '../provider'
 import { LIMITS } from '../lib/limits'
 import { dayFromToday } from '../lib/when'
-import { BLOCKS, readBlocks, readMethod, rememberBlocks, rememberMethod, type Block } from '../lib/prefs'
+import { BLOCKS, readBlocks, readExtras, readMethod, rememberBlocks, rememberExtras, rememberMethod, type Block } from '../lib/prefs'
 import type { AgendaEvent } from '../types'
 import { AmountInput, MethodChips, toAmount } from './money-fields'
 
@@ -40,22 +40,35 @@ const BLOCK_INFO: Record<Block, { label: string; icon: typeof Clock }> = {
 /** Cuántas garantías ya escritas se ofrecen para no volver a teclearlas. */
 const SUGGESTIONS = 3
 
-interface EventFormProps {
-  target: FormTarget | null
-  onClose: () => void
-  onSaved: (event: AgendaEvent) => void
+/** Dato opcional propio de la aplicación (p. ej. una nota de venta). */
+export interface ExtraBlock {
+  key: string
+  label: string
+  icon: ReactNode
+  /** Qué pasará al guardar, para quien lo agrega. */
+  hint: string
 }
 
-export function EventForm({ target, onClose, onSaved }: EventFormProps) {
+interface EventFormProps {
+  target: FormTarget | null
+  extraBlocks?: ExtraBlock[]
+  /** Qué de `extraBlocks` ya tiene algo ligado (para no ofrecerlo al corregir). Es un hook. */
+  useUsedExtras?: (event?: AgendaEvent) => string[]
+  onClose: () => void
+  /** `extras`: las llaves de `extraBlocks` que se pidieron al agendar. */
+  onSaved: (event: AgendaEvent, extras: string[]) => void
+}
+
+export function EventForm({ target, ...rest }: EventFormProps) {
   if (!target) return null
   if ('editId' in target) {
-    return <EditEvent key={target.editId} id={target.editId} onClose={onClose} onSaved={onSaved} />
+    return <EditEvent key={target.editId} id={target.editId} {...rest} />
   }
-  return <Fields onClose={onClose} onSaved={onSaved} />
+  return <Fields {...rest} />
 }
 
 /** Lee lo recién consultado antes de dejar corregirlo. */
-function EditEvent({ id, onClose, onSaved }: { id: string } & Omit<EventFormProps, 'target'>) {
+function EditEvent({ id, onClose, ...rest }: { id: string } & Omit<EventFormProps, 'target'>) {
   const { data, isFetchedAfterMount, isError, refetch } = useEvent(id)
   const [initial, setInitial] = useState<AgendaEvent | null>(null)
 
@@ -63,7 +76,7 @@ function EditEvent({ id, onClose, onSaved }: { id: string } & Omit<EventFormProp
   // lo que se está capturando
   if (!initial && data && isFetchedAfterMount && !isError) setInitial(data)
 
-  if (initial) return <Fields initial={initial} onClose={onClose} onSaved={onSaved} />
+  if (initial) return <Fields initial={initial} onClose={onClose} {...rest} />
 
   return (
     <AppBottomSheet open onOpenChange={(open) => !open && onClose()} title="Corregir">
@@ -91,7 +104,13 @@ function usedBlocks(event: AgendaEvent): Block[] {
   return BLOCKS.filter((block) => filled[block])
 }
 
-function Fields({ initial, onClose, onSaved }: { initial?: AgendaEvent } & Omit<EventFormProps, 'target'>) {
+function Fields({
+  initial,
+  extraBlocks = [],
+  useUsedExtras = () => [],
+  onClose,
+  onSaved,
+}: { initial?: AgendaEvent } & Omit<EventFormProps, 'target'>) {
   const { copy } = useAgendaConfig()
   const save = useSaveEvent(initial?.id)
   const recordPayment = useRecordPayment()
@@ -115,6 +134,10 @@ function Fields({ initial, onClose, onSaved }: { initial?: AgendaEvent } & Omit<
   const [guarantee, setGuarantee] = useState(initial?.guarantee ?? '')
   const [notes, setNotes] = useState(initial?.notes ?? '')
   const [open, setOpen] = useState<Block[]>(() => (initial ? usedBlocks(initial) : readBlocks()))
+  const [extras, setExtras] = useState<string[]>(() =>
+    initial ? [] : readExtras().filter((key) => extraBlocks.some((extra) => extra.key === key))
+  )
+  const usedExtras = useUsedExtras(initial)
   /** El bloque recién agregado recibe el cursor. */
   const [justAdded, setJustAdded] = useState<Block | null>(null)
   const [submitted, setSubmitted] = useState(false)
@@ -198,8 +221,6 @@ function Fields({ initial, onClose, onSaved }: { initial?: AgendaEvent } & Omit<
       },
       {
         onSuccess: async (event) => {
-          // Solo lo nuevo cambia lo que sale abierto: corregir algo antiguo no es un hábito
-          if (!initial) rememberBlocks(open)
           if (advance > 0) {
             try {
               await recordPayment.mutateAsync({ event, payment: { amount: advance, methodId, date: today } })
@@ -212,7 +233,12 @@ function Fields({ initial, onClose, onSaved }: { initial?: AgendaEvent } & Omit<
           } else {
             toast.success(initial ? 'Cambios guardados' : 'Agendado')
           }
-          onSaved(event)
+          // Solo lo nuevo cambia lo que sale abierto: corregir algo antiguo no es un hábito
+          if (!initial) {
+            rememberBlocks(open)
+            rememberExtras(extras)
+          }
+          onSaved(event, extras)
         },
         onError: () => toast.error(copy.saveError),
       }
@@ -248,6 +274,10 @@ function Fields({ initial, onClose, onSaved }: { initial?: AgendaEvent } & Omit<
     )
 
   const closed = BLOCKS.filter((block) => !open.includes(block))
+  // Lo que ya tiene algo ligado no se ofrece otra vez
+  const offered = extraBlocks.filter((extra) => !usedExtras.includes(extra.key))
+  const pickedExtras = offered.filter((extra) => extras.includes(extra.key))
+  const offeredExtras = offered.filter((extra) => !extras.includes(extra.key))
 
   return (
     <AppBottomSheet
@@ -468,7 +498,26 @@ function Fields({ initial, onClose, onSaved }: { initial?: AgendaEvent } & Omit<
           />
         )}
 
-        {closed.length > 0 && (
+        {pickedExtras.map((extra) => (
+          <div key={extra.key} className="space-y-2">
+            <div className="flex items-center justify-between">
+              <h3 className={LABEL}>{extra.label}</h3>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="-my-2 -mr-2 size-11 rounded-full text-muted-foreground"
+                aria-label={`Quitar ${extra.label.toLowerCase()}`}
+                onClick={() => setExtras((keys) => keys.filter((k) => k !== extra.key))}
+              >
+                <X className="size-4" aria-hidden="true" />
+              </Button>
+            </div>
+            <p className="rounded-xl bg-muted/60 px-4 py-3 text-[15px] text-muted-foreground">{extra.hint}</p>
+          </div>
+        ))}
+
+        {closed.length + offeredExtras.length > 0 && (
           <div role="group" aria-label="Agregar datos" className="flex flex-wrap gap-1 border-t pt-3">
             {closed.map((block) => {
               const { label, icon: Icon } = BLOCK_INFO[block]
@@ -486,6 +535,19 @@ function Fields({ initial, onClose, onSaved }: { initial?: AgendaEvent } & Omit<
                 </Button>
               )
             })}
+            {offeredExtras.map((extra) => (
+              <Button
+                key={extra.key}
+                type="button"
+                variant="ghost"
+                className="h-11 rounded-xl px-3 text-muted-foreground"
+                onClick={() => setExtras((keys) => [...keys, extra.key])}
+              >
+                <Plus aria-hidden="true" />
+                {extra.icon}
+                {extra.label}
+              </Button>
+            ))}
           </div>
         )}
       </form>

@@ -3,6 +3,7 @@
 
 export { DocumentsHome } from './components/documents-home'
 export { LinkedDocuments } from './components/linked-documents'
+export { useDocuments } from './hooks/use-documents'
 export { DocumentsProvider } from './provider'
 export type { DocumentsConfig, DocumentsRoutes, DocumentsCopy } from './provider'
 export type { DocumentsStorage } from './ports'

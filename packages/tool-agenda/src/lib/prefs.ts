@@ -8,6 +8,7 @@ const KEY = 'el-negocio:agenda-prefs:v1'
 
 interface Prefs {
   blocks?: unknown
+  extras?: unknown
   methodId?: unknown
 }
 
@@ -34,6 +35,13 @@ export function readBlocks(): Block[] {
 }
 
 export const rememberBlocks = (blocks: Block[]) => save({ blocks })
+
+export function readExtras(): string[] {
+  const { extras } = read()
+  return Array.isArray(extras) ? extras.filter((key): key is string => typeof key === 'string') : []
+}
+
+export const rememberExtras = (extras: string[]) => save({ extras })
 
 /** Última forma de pago usada al cobrar. */
 export function readMethod(): string {
