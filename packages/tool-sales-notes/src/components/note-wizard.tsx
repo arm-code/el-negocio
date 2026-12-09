@@ -234,8 +234,8 @@ export function NoteWizard({ initialNote, draft, onCreated, exitHref }: NoteWiza
     if (!linkedQuery.data) return
     setPicked((prev) => ({ ...Object.fromEntries(linkedQuery.data.map((i) => [i.id, i])), ...prev }))
   }, [linkedQuery.data])
-  const hasRental = items.some((it) => it.inventoryItemId && picked[it.inventoryItemId]?.kind === 'return')
-
+  const isRental = (it: NoteItem) => Boolean(it.inventoryItemId && picked[it.inventoryItemId]?.kind === 'return')
+  const hasRental = items.some(isRental)
   const [savedNote, setSavedNote] = useState<Note | null>(null)
   const [confirmExit, setConfirmExit] = useState(false)
 
@@ -616,6 +616,7 @@ export function NoteWizard({ initialNote, draft, onCreated, exitHref }: NoteWiza
                             </span>
                             <span className="block text-xs text-muted-foreground">
                               {item.quantity} x {formatCurrency(item.unitPrice)}
+                              {isRental(item) && ' · De renta'}
                             </span>
                           </span>
                           <span className="shrink-0 font-medium tabular-nums text-primary">
@@ -627,37 +628,39 @@ export function NoteWizard({ initialNote, draft, onCreated, exitHref }: NoteWiza
                     )
                   )}
                 </ul>
-                <div className="flex items-center justify-between border-t bg-muted/20 px-4 py-3 text-sm sm:px-5">
-                  <span className="text-muted-foreground">Subtotal</span>
-                  <span className="font-semibold tabular-nums">{formatCurrency(totals.subtotal)}</span>
-                </div>
               </>
             )}
 
+            {/* Fechas de lo que se renta: salen del inventario y deben volver */}
             {hasRental && (
-              <fieldset className="space-y-3 border-b p-4 sm:p-5">
+              <fieldset className="space-y-3 border-t bg-primary/5 p-4 sm:p-5">
                 <legend className="sr-only">Fechas de la renta</legend>
-                <p className="text-sm font-semibold">La renta</p>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold">¿Cuándo sale y cuándo regresa?</p>
+                  <p className="text-sm text-muted-foreground">
+                    Los conceptos marcados “De renta” salen del inventario y deben regresar.
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-2">
-                    <Label htmlFor="rent-out">Sale</Label>
+                    <Label htmlFor="rent-out">Fecha de salida</Label>
                     <Input
                       id="rent-out"
                       type="date"
                       value={rentOutDate}
                       onChange={(e: ChangeEvent<HTMLInputElement>) => setRentOutDate(e.target.value)}
-                      className="h-11 bg-background text-base"
+                      className="h-11 min-w-0 bg-background px-2.5 text-[15px]"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="rent-back">Regresa</Label>
+                    <Label htmlFor="rent-back">Fecha de regreso</Label>
                     <Input
                       id="rent-back"
                       type="date"
                       value={rentReturnDate}
                       min={rentOutDate || undefined}
                       onChange={(e: ChangeEvent<HTMLInputElement>) => setRentReturnDate(e.target.value)}
-                      className="h-11 bg-background text-base"
+                      className="h-11 min-w-0 bg-background px-2.5 text-[15px]"
                     />
                   </div>
                 </div>
@@ -667,6 +670,13 @@ export function NoteWizard({ initialNote, draft, onCreated, exitHref }: NoteWiza
                     : 'Sale del inventario al guardar la nota.'}
                 </p>
               </fieldset>
+            )}
+
+            {described.length > 0 && (
+              <div className="flex items-center justify-between border-t bg-muted/20 px-4 py-3 text-sm sm:px-5">
+                <span className="text-muted-foreground">Subtotal</span>
+                <span className="font-semibold tabular-nums">{formatCurrency(totals.subtotal)}</span>
+              </div>
             )}
 
             <div className="p-4 sm:p-5">
