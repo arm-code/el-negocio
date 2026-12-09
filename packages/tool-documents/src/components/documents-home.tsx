@@ -88,7 +88,10 @@ export function DocumentsHome({ startWith, openId }: DocumentsHomeProps) {
         />
       </div>
 
-      <section aria-label="Hacer un documento">
+      <section aria-labelledby="docs-new" className="space-y-3">
+        <h2 id="docs-new" className="text-lg font-semibold">
+          Hacer un documento
+        </h2>
         <ul className="grid gap-2 sm:grid-cols-2">
           {DOCUMENT_KINDS.map((kind) => (
             <li key={kind}>
@@ -108,55 +111,60 @@ export function DocumentsHome({ startWith, openId }: DocumentsHomeProps) {
         </ul>
       </section>
 
-      {isError ? (
-        <InlineError message="No se pudieron cargar tus documentos." onRetry={() => refetch()} />
-      ) : !documents ? (
-        <ListSkeleton label="Cargando tus documentos" />
-      ) : !hasDocuments ? (
-        <EmptyState
-          title="Aún no hay documentos"
-          description="Elige arriba qué quieres hacer: llenas los datos y sale listo para imprimir y firmar."
-        />
-      ) : (
-        <>
-          {(documents.length >= SEARCH_MIN || query) && (
-            <SearchInput value={query} onChange={setQuery} placeholder="Buscar por nombre o folio" />
-          )}
-          {visible.length === 0 ? (
-            <EmptyState title="Nada coincide con tu búsqueda" />
-          ) : (
-            <Card className="gap-0 overflow-hidden py-0">
-              <ul aria-label="Tus documentos" className="divide-y">
-                {visible.map((doc) => (
-                  <li key={doc.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedId(doc.id)}
-                      className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left outline-none transition-colors hover:bg-accent focus-visible:bg-accent active:bg-accent"
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-base font-medium">
-                          {doc.values.clientName || 'Sin nombre'}
+      <section aria-labelledby="docs-done" className="space-y-3 border-t pt-6">
+        <h2 id="docs-done" className="text-lg font-semibold">
+          Documentos hechos
+        </h2>
+        {isError ? (
+          <InlineError message="No se pudieron cargar tus documentos." onRetry={() => refetch()} />
+        ) : !documents ? (
+          <ListSkeleton label="Cargando tus documentos" />
+        ) : !hasDocuments ? (
+          <EmptyState
+            title="Aún no hay documentos"
+            description="Elige arriba qué quieres hacer: llenas los datos y sale listo para imprimir y firmar."
+          />
+        ) : (
+          <>
+            {(documents.length >= SEARCH_MIN || query) && (
+              <SearchInput value={query} onChange={setQuery} placeholder="Buscar por nombre o folio" />
+            )}
+            {visible.length === 0 ? (
+              <EmptyState title="Nada coincide con tu búsqueda" />
+            ) : (
+              <Card className="gap-0 overflow-hidden py-0">
+                <ul aria-label="Tus documentos" className="divide-y">
+                  {visible.map((doc) => (
+                    <li key={doc.id}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(doc.id)}
+                        className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left outline-none transition-colors hover:bg-accent focus-visible:bg-accent active:bg-accent"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-base font-medium">
+                            {doc.values.clientName || 'Sin nombre'}
+                          </span>
+                          <span className="block truncate text-sm text-muted-foreground">
+                            {TEMPLATES[doc.kind].name}
+                          </span>
+                          <span className="block text-sm text-muted-foreground">
+                            Folio {folioText(doc.folio)} · {dateText(doc.values.date)}
+                          </span>
                         </span>
-                        <span className="block truncate text-sm text-muted-foreground">
-                          {TEMPLATES[doc.kind].name}
+                        <span className="shrink-0 text-sm font-semibold tabular-nums">
+                          {moneyText(documentAmount(doc))}
                         </span>
-                        <span className="block text-sm text-muted-foreground">
-                          Folio {folioText(doc.folio)} · {dateText(doc.values.date)}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-sm font-semibold tabular-nums">
-                        {moneyText(documentAmount(doc))}
-                      </span>
-                      <ChevronRight className="size-5 shrink-0 text-muted-foreground/50" aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-        </>
-      )}
+                        <ChevronRight className="size-5 shrink-0 text-muted-foreground/50" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
+          </>
+        )}
+      </section>
 
       <DocumentForm
         target={form}
