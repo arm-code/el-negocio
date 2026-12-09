@@ -13,3 +13,6 @@ Thumbs.db
 
 # Dependencias (workspace de la raíz y paquetes)
 node_modules/
+
+# Archivos de datos para pruebas de carga (locales)
+pruebas-carga/
