@@ -119,20 +119,21 @@ export function EventDetail({
             )}
           </div>
 
-          <div className="rounded-xl bg-muted/60 px-4 py-3">
-            <p className="text-lg font-semibold">{dayName(event.date)}</p>
-            {event.time && <p className="text-base text-muted-foreground">{timeName(event.time)}</p>}
-            {note && (
-              <p className={cn('mt-1 text-sm font-medium', note.className)}>
-                {note.text}
-                {event.status === 'delivered' && event.needsReturn && ' · falta que lo devuelvan'}
-              </p>
-            )}
-            {event.folio && <p className="mt-1 text-sm text-muted-foreground">{event.folio}</p>}
-          </div>
+          <DetailSection title="Cuándo" ruled>
+            <div>
+              <p className="text-base font-medium">{dayName(event.date)}</p>
+              {event.time && <p className="text-[15px] text-muted-foreground">{timeName(event.time)}</p>}
+              {note && (
+                <p className={cn('mt-1 text-sm font-medium', note.className)}>
+                  {note.text}
+                  {event.status === 'delivered' && event.needsReturn && ' · falta que lo devuelvan'}
+                </p>
+              )}
+            </div>
+          </DetailSection>
 
           {(event.clientName || event.clientPhone) && (
-            <DetailSection title="Cliente">
+            <DetailSection title="Cliente" ruled>
               <div>
                 {event.clientName && <p className="text-base font-medium">{event.clientName}</p>}
                 {event.clientPhone && (
@@ -158,7 +159,7 @@ export function EventDetail({
           )}
 
           {event.place && (
-            <DetailSection title="Lugar">
+            <DetailSection title="Lugar" ruled>
               <p className="text-pretty text-base leading-relaxed">{event.place}</p>
               <Button asChild variant="outline" className={cn(TOUCH, 'w-full')}>
                 <a
@@ -176,7 +177,7 @@ export function EventDetail({
           {showCharge && <ChargeSection key={event.id} event={event} />}
 
           {event.guarantee && (
-            <DetailSection title="Garantía">
+            <DetailSection title="Garantía" ruled>
               <p className="text-pretty text-base leading-relaxed">{event.guarantee}</p>
             </DetailSection>
           )}

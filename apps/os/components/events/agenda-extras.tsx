@@ -11,7 +11,7 @@ import type { AgendaEvent, ExtraBlock } from '@el-negocio/tool-agenda'
 import { LinkedDocuments, useDocuments } from '@el-negocio/tool-documents'
 import { NoteShareActions, SalesNotesProvider } from '@el-negocio/tool-sales-notes'
 import { salesNotesConfig } from '@/lib/sales-notes-config'
-import { DetailSection } from '@/components/ui/detail'
+import { DetailSection } from '@el-negocio/ui/detail'
 import { Skeleton } from '@/components/ui/skeleton'
 import { InlineError } from '@/components/ui/states'
 import { financeApi } from '@/lib/api/finance'
@@ -90,7 +90,7 @@ export function AgendaExtras({ event, wanted = [] }: { event: AgendaEvent; wante
       />
 
       {showNote && (
-        <DetailSection title="Nota de venta">
+        <DetailSection title="Nota de venta" ruled>
           {link.isError ? (
             <InlineError message="No se pudo cargar la nota ligada." onRetry={() => link.refetch()} />
           ) : link.data === undefined ? (

@@ -9,13 +9,22 @@ export const TOUCH = "h-12 rounded-xl text-[15px]"
 export function DetailSection({
   title,
   children,
+  ruled,
 }: {
   title: string
   children: React.ReactNode
+  /** Título discreto con una línea fina debajo: separa bien una sección de la siguiente. */
+  ruled?: boolean
 }) {
   return (
     <section>
-      <h3 className="mb-3 text-base font-semibold">{title}</h3>
+      <h3
+        className={cn(
+          ruled ? "mb-3 border-b pb-2 text-sm font-medium text-muted-foreground" : "mb-3 text-base font-semibold"
+        )}
+      >
+        {title}
+      </h3>
       <div className="space-y-3">{children}</div>
     </section>
   )

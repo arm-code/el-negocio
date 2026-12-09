@@ -30,7 +30,7 @@ export function LinkedDocuments({ eventId, openHref, newHref, showEmpty = true }
   if (data && linked.length === 0 && (!newHref || !showEmpty)) return null
 
   return (
-    <DetailSection title="Documentos">
+    <DetailSection title="Documentos" ruled>
       {isError ? (
         <InlineError message="No se pudieron cargar los documentos." onRetry={() => refetch()} />
       ) : !data ? (

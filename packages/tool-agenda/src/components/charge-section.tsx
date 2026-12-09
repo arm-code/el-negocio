@@ -34,7 +34,7 @@ export function ChargeSection({ event }: { event: AgendaEvent }) {
   const canAdd = !cancelled && (due > 0 || event.total === undefined)
 
   return (
-    <DetailSection title="Cobro">
+    <DetailSection title="Cobro" ruled>
       <dl className="space-y-1 text-base">
         {event.total !== undefined && <Row label="Total" value={formatCurrency(event.total)} />}
         <Row label="Cobrado" value={formatCurrency(paid)} />
