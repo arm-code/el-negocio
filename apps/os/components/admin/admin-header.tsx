@@ -18,7 +18,7 @@ export function AdminHeader() {
     const { user, signOut } = useAuth()
 
     return (
-        <header className="sticky top-0 z-40 flex items-center justify-between border-b bg-background/95 px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-xl md:hidden">
+        <header className="sticky top-0 z-40 flex items-center justify-between border-b bg-background/95 px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-xl md:hidden [html[data-typing]_&]:hidden">
             <div className="flex min-w-0 max-w-[65%] items-center gap-2">
                 <BusinessBadge compact />
             </div>
