@@ -4,10 +4,11 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, ArrowRight, ChevronRight, Loader2, Minus, Plus, Save, Trash2, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronRight, Loader2, MapPin, Minus, Phone, Plus, Save, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { computeNoteTotals, itemAmount, IVA_RATE } from '../lib/calculations'
 import { formatCurrency, genId } from '../lib/format'
+import { CUSTOMER_FIELDS, readCustomerFields, rememberCustomerFields, type CustomerField } from '../lib/prefs'
 import { useSaveSalesNote } from '../hooks/use-sales-notes'
 import { useBusinessInfo, useBusinessInfoReady } from '../hooks/use-business-info'
 import { useSalesNotesConfig } from '../provider'
@@ -104,6 +105,14 @@ function onEnter(next: string | (() => void)) {
   }
 }
 
+const CUSTOMER_FIELD_INFO: Record<
+  CustomerField,
+  { id: string; label: string; placeholder: string; icon: typeof Phone }
+> = {
+  phone: { id: 'cphone', label: 'Teléfono', placeholder: 'Ej. 656 123 4567', icon: Phone },
+  address: { id: 'caddr', label: 'Dirección', placeholder: 'Lugar de entrega', icon: MapPin },
+}
+
 function emptyItem(): NoteItem {
   return { id: genId('it'), description: '', quantity: 1, unitPrice: 0 }
 }
@@ -160,6 +169,38 @@ export function NoteWizard({ initialNote, draft, onCreated, exitHref }: NoteWiza
   const [items, setItems] = useState<NoteItem[]>(() =>
     initialNote?.items.length ? initialNote.items : [emptyItem()]
   )
+  // Teléfono y dirección son opcionales: salen como botones "+" y se recuerda cuáles se usan
+  const [customerFieldsOpen, setCustomerFieldsOpen] = useState<CustomerField[]>(() => {
+    const filled: Record<CustomerField, boolean> = {
+      phone: Boolean(customerPhone),
+      address: Boolean(customerAddress),
+    }
+    const remembered = initialNote ? [] : readCustomerFields()
+    return CUSTOMER_FIELDS.filter((field) => filled[field] || remembered.includes(field))
+  })
+  const customerFieldsClosed = CUSTOMER_FIELDS.filter((field) => !customerFieldsOpen.includes(field))
+  /** El dato recién agregado recibe el cursor. */
+  const [justAddedField, setJustAddedField] = useState<CustomerField | null>(null)
+
+  function addCustomerField(field: CustomerField) {
+    setCustomerFieldsOpen((open) => CUSTOMER_FIELDS.filter((f) => open.includes(f) || f === field))
+    setJustAddedField(field)
+  }
+
+  function removeCustomerField(field: CustomerField) {
+    setCustomerFieldsOpen((open) => open.filter((f) => f !== field))
+    if (field === 'phone') setCustomerPhone('')
+    else setCustomerAddress('')
+  }
+
+  /** Enter / "Siguiente": al siguiente dato abierto, o al paso 2 si no hay más. */
+  function focusAfterCustomerField(current: CustomerField | null) {
+    const index = current ? CUSTOMER_FIELDS.indexOf(current) : -1
+    const next = CUSTOMER_FIELDS.slice(index + 1).find((f) => customerFieldsOpen.includes(f))
+    if (next) document.getElementById(CUSTOMER_FIELD_INFO[next].id)?.focus()
+    else handleNextStep1()
+  }
+
   // El concepto que se edita en la hoja inferior (null = hoja cerrada)
   const [editingId, setEditingId] = useState<string | null>(null)
   const editing = items.find((it) => it.id === editingId)
@@ -319,6 +360,7 @@ export function NoteWizard({ initialNote, draft, onCreated, exitHref }: NoteWiza
   }
 
   function handleSave() {
+    if (!isEditing) rememberCustomerFields(customerFieldsOpen)
     saveMutation.mutate(
       {
         customer: {
@@ -472,43 +514,68 @@ export function NoteWizard({ initialNote, draft, onCreated, exitHref }: NoteWiza
                   autoComplete="off"
                   autoCapitalize="words"
                   enterKeyHint="next"
-                  onKeyDown={onEnter('cphone')}
+                  onKeyDown={onEnter(() => focusAfterCustomerField(null))}
                   className="h-11 text-base"
                   autoFocus
                 />
               </div>
-              <div className="grid gap-5 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="cphone">Teléfono (opcional)</Label>
-                  <Input
-                    id="cphone"
-                    inputMode="tel"
-                    value={customerPhone}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) => setCustomerPhone(e.target.value)}
-                    placeholder="Ej. 656 123 4567"
-                    maxLength={LIMITS.phone}
-                    autoComplete="off"
-                    enterKeyHint="next"
-                    onKeyDown={onEnter('caddr')}
-                    className="h-11 text-base"
-                  />
+              {customerFieldsOpen.map((field) => {
+                const info = CUSTOMER_FIELD_INFO[field]
+                return (
+                  <div key={field} className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor={info.id}>{info.label}</Label>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="-my-2 -mr-2 size-11 rounded-full text-muted-foreground"
+                        aria-label={`Quitar ${info.label.toLowerCase()}`}
+                        onClick={() => removeCustomerField(field)}
+                      >
+                        <X className="size-4" aria-hidden="true" />
+                      </Button>
+                    </div>
+                    <Input
+                      id={info.id}
+                      inputMode={field === 'phone' ? 'tel' : undefined}
+                      value={field === 'phone' ? customerPhone : customerAddress}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                        field === 'phone' ? setCustomerPhone(e.target.value) : setCustomerAddress(e.target.value)
+                      }
+                      placeholder={info.placeholder}
+                      maxLength={field === 'phone' ? LIMITS.phone : LIMITS.address}
+                      autoCapitalize={field === 'address' ? 'sentences' : undefined}
+                      autoComplete="off"
+                      autoFocus={justAddedField === field}
+                      enterKeyHint="next"
+                      onKeyDown={onEnter(() => focusAfterCustomerField(field))}
+                      className="h-11 text-base"
+                    />
+                  </div>
+                )
+              })}
+
+              {customerFieldsClosed.length > 0 && (
+                <div role="group" aria-label="Agregar datos" className="flex flex-wrap gap-1 border-t pt-3">
+                  {customerFieldsClosed.map((field) => {
+                    const { label, icon: Icon } = CUSTOMER_FIELD_INFO[field]
+                    return (
+                      <Button
+                        key={field}
+                        type="button"
+                        variant="ghost"
+                        className="h-11 rounded-xl px-3 text-muted-foreground"
+                        onClick={() => addCustomerField(field)}
+                      >
+                        <Plus aria-hidden="true" />
+                        <Icon aria-hidden="true" />
+                        {label}
+                      </Button>
+                    )
+                  })}
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="caddr">Dirección (opcional)</Label>
-                  <Input
-                    id="caddr"
-                    value={customerAddress}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) => setCustomerAddress(e.target.value)}
-                    placeholder="Lugar de entrega"
-                    autoCapitalize="sentences"
-                    maxLength={LIMITS.address}
-                    autoComplete="off"
-                    enterKeyHint="next"
-                    onKeyDown={onEnter(handleNextStep1)}
-                    className="h-11 text-base"
-                  />
-                </div>
-              </div>
+              )}
             </div>
             {renderWizardFooter(handleNextStep1, 'Siguiente', false)}
           </Card>
