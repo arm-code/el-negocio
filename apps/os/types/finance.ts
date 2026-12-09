@@ -103,6 +103,8 @@ export interface SalesNote {
 export interface SalesNoteItem {
   id: string;
   concept: string;
+  /** Detalle del concepto (descripción del artículo al armar la nota). */
+  detail: string | null;
   quantity: number;
   unitPrice: number;
   amount: number;

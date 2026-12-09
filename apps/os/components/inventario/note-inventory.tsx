@@ -21,6 +21,7 @@ function toCatalogItem(item: InventoryItem): CatalogItem {
   return {
     id: item.id,
     name: item.name,
+    description: item.description ?? undefined,
     code: item.sku ?? undefined,
     kind: item.kind,
     price: price != null ? Number(price) : null,

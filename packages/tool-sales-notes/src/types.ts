@@ -9,6 +9,8 @@ export interface Customer {
 export interface NoteItem {
   id: string
   description: string
+  /** Detalle del artículo al armar la nota (copia de la descripción del inventario). */
+  detail?: string
   quantity: number
   unitPrice: number
   /** Artículo del catálogo (inventario) de este concepto; si falta, es un concepto libre. */

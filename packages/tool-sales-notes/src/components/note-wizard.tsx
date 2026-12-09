@@ -247,7 +247,7 @@ export function NoteWizard({ initialNote, draft, onCreated, exitHref }: NoteWiza
     customerName,
     customerPhone,
     customerAddress,
-    items.map((it) => [it.description, it.quantity, it.unitPrice, it.inventoryItemId ?? null]),
+    items.map((it) => [it.description, it.quantity, it.unitPrice, it.inventoryItemId ?? null, it.detail ?? null]),
     [rentOutDate, rentReturnDate],
     applyIva,
     notes,
@@ -298,7 +298,13 @@ export function NoteWizard({ initialNote, draft, onCreated, exitHref }: NoteWiza
     setItems((prev) =>
       prev.map((it) =>
         it.id === id
-          ? { ...it, description: item.name, inventoryItemId: item.id, unitPrice: item.price ?? it.unitPrice }
+          ? {
+              ...it,
+              description: item.name,
+              detail: item.description,
+              inventoryItemId: item.id,
+              unitPrice: item.price ?? it.unitPrice,
+            }
           : it
       )
     )
@@ -850,7 +856,7 @@ export function NoteWizard({ initialNote, draft, onCreated, exitHref }: NoteWiza
                   linked={shown.inventoryItemId ? picked[shown.inventoryItemId] : undefined}
                   linkedPending={Boolean(shown.inventoryItemId && !picked[shown.inventoryItemId])}
                   onPick={(found) => pickItem(shown.id, found)}
-                  onUnlink={() => updateItem(shown.id, { inventoryItemId: undefined })}
+                  onUnlink={() => updateItem(shown.id, { inventoryItemId: undefined, detail: undefined })}
                   onEnter={() => document.getElementById(`qty-${shown.id}`)?.focus()}
                   inline
                 />
@@ -869,6 +875,12 @@ export function NoteWizard({ initialNote, draft, onCreated, exitHref }: NoteWiza
                 />
               )}
             </div>
+
+            {shown.detail && (
+              <p className="line-clamp-3 break-words rounded-lg bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+                {shown.detail}
+              </p>
+            )}
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">

@@ -41,6 +41,8 @@ export type CatalogKind = 'sell' | 'consume' | 'return'
 export interface CatalogItem {
   id: string
   name: string
+  /** Detalles del artículo (marca, medidas…); se copian a la nota. */
+  description?: string
   code?: string
   kind: CatalogKind
   /** De venta, o de renta si sale y regresa. */

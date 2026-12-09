@@ -63,7 +63,10 @@ export function PrintSaleNoteDocument({ note, business }: SaleNoteDocumentProps)
         <tbody className="divide-y divide-neutral-200">
           {note.items.map((item) => (
             <tr key={item.id}>
-              <td className="p-3">{capitalize(item.description)}</td>
+              <td className="p-3">
+                {capitalize(item.description)}
+                {item.detail && <span className="mt-0.5 block text-xs text-neutral-500">{item.detail}</span>}
+              </td>
               <td className="p-3 text-center">{item.quantity}</td>
               <td className="p-3 text-right tabular-nums">{formatCurrency(item.unitPrice)}</td>
               <td className="p-3 text-right font-medium tabular-nums">{formatCurrency(itemAmount(item))}</td>

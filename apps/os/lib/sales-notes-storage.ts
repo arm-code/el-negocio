@@ -25,6 +25,7 @@ function toNote(note: SalesNote): Note {
     items: note.items.map((item) => ({
       id: item.id,
       description: item.concept,
+      detail: item.detail ?? undefined,
       quantity: Number(item.quantity),
       unitPrice: Number(item.unitPrice),
       inventoryItemId: item.inventoryItemId ?? undefined,
@@ -54,6 +55,7 @@ function toPayload(input: NoteInput) {
     ivaRate: input.ivaRate,
     items: input.items.map((item) => ({
       concept: item.description,
+      detail: item.detail ?? null,
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       inventoryItemId: item.inventoryItemId ?? null,

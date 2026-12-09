@@ -56,6 +56,9 @@ export function NoteCardPreview({ note }: { note: Note }) {
                   <p className="line-clamp-2 break-words text-base font-medium leading-snug text-pretty">
                     {item.description ? capitalize(item.description) : 'Sin descripción'}
                   </p>
+                  {item.detail && (
+                    <p className="mt-0.5 line-clamp-2 break-words text-sm text-muted-foreground">{item.detail}</p>
+                  )}
                   <p className="mt-0.5 text-sm tabular-nums text-muted-foreground">
                     {item.quantity} × {formatCurrency(item.unitPrice)}
                   </p>

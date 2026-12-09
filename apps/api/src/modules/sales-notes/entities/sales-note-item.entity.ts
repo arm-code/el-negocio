@@ -18,6 +18,10 @@ export class SalesNoteItem extends BaseEntity {
   @Column({ type: 'varchar', length: 255 })
   concept: string;
 
+  /** Descripción del artículo al armar la nota (copia, no se actualiza sola). */
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  detail: string | null;
+
   @Column({ type: 'numeric', precision: 10, scale: 2, default: 1 })
   quantity: string;
 
