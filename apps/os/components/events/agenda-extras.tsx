@@ -1,24 +1,20 @@
 'use client'
 
 // Lo que El Negocio OS agrega al detalle de algo agendado: sus documentos, su nota de
-// venta y el contrato de servicio que el negocio ya usaba.
+// venta (con guardar/compartir como imagen o PDF cuando hay una ligada).
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { AgendaEvent } from '@el-negocio/tool-agenda'
 import { LinkedDocuments } from '@el-negocio/tool-documents'
+import { NoteShareActions, SalesNotesProvider } from '@el-negocio/tool-sales-notes'
+import { salesNotesConfig } from '@/lib/sales-notes-config'
 import { DetailSection } from '@/components/ui/detail'
 import { Skeleton } from '@/components/ui/skeleton'
 import { InlineError } from '@/components/ui/states'
-import { DocumentActions } from '@/components/documents/document-actions'
-import { PrintEventContractDocument } from '@/components/documents/event-contract-document'
-import { TO_API } from '@/lib/agenda-storage'
 import { financeApi } from '@/lib/api/finance'
-import { defaultBusinessConfig } from '@/lib/config'
-import { toSlug } from '@/lib/display'
 import { NoteShortageWarning } from '@/components/inventario/Availability'
 import { EventNoteLink } from '@/components/events/event-note-link'
-import { eventNotesApi } from '@/lib/api/event-notes'
 
 export function AgendaExtras({ event }: { event: AgendaEvent }) {
   const queryClient = useQueryClient()
@@ -30,14 +26,6 @@ export function AgendaExtras({ event }: { event: AgendaEvent }) {
     queryFn: async () => (await financeApi.getBusinessEventById(event.id)).noteId ?? null,
     staleTime: 0,
   })
-  // La misma consulta que la tarjeta: el folio sale para el contrato sin pedirlo dos veces
-  const linked = useQuery({
-    queryKey: ['salesNotes', 'event-link', link.data],
-    queryFn: () => eventNotesApi.get(link.data!),
-    enabled: Boolean(link.data),
-  }).data
-  const config = useQuery({ queryKey: ['businessConfig'], queryFn: () => financeApi.getConfig() })
-
   const save = useMutation({
     mutationFn: (noteId: string | null) => financeApi.linkEventNote(event.id, noteId),
     onSuccess: async (_, noteId) => {
@@ -73,32 +61,11 @@ export function AgendaExtras({ event }: { event: AgendaEvent }) {
           <EventNoteLink event={event} noteId={link.data} onChange={(id) => save.mutate(id)} saving={save.isPending} />
         )}
         {link.data && <NoteShortageWarning noteId={link.data} />}
-      </DetailSection>
-
-      <DetailSection title="Contrato de servicio">
-        <DocumentActions
-          placement="inline"
-          filename={`contrato-${toSlug(event.clientName ?? event.title, 'evento')}`}
-          exportNode={
-            <PrintEventContractDocument
-              business={config.data || defaultBusinessConfig}
-              event={{
-                id: event.id,
-                folio: event.folio,
-                name: event.title,
-                cost: event.total ?? 0,
-                date: event.date,
-                clientName: event.clientName,
-                clientPhone: event.clientPhone,
-                eventAddress: event.place,
-                status: TO_API[event.status],
-                guaranteeDocument: event.guarantee,
-                notes: event.notes,
-                noteFolio: linked?.folio,
-              }}
-            />
-          }
-        />
+        {link.data && (
+          <SalesNotesProvider config={salesNotesConfig}>
+            <NoteShareActions noteId={link.data} />
+          </SalesNotesProvider>
+        )}
       </DetailSection>
     </>
   )
