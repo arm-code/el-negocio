@@ -7,6 +7,7 @@ import {
     ShieldCheck, Smile, Sparkles, Star, ThumbsUp, Truck, Users, Zap, type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { capitalizeWords } from '@el-negocio/ui/display';
 import {
     buildMapsUrl, buildWhatsAppUrl, getRating, type LandingModel,
 } from '@/lib/landing/model';
@@ -449,7 +450,7 @@ export function Payments({ model }: Props) {
                         <div className="flex items-center gap-3">
                             <div className="min-w-0">
                                 <p className="font-semibold">{card.bank}</p>
-                                <p className="truncate text-sm text-muted-foreground">{card.beneficiary}</p>
+                                <p className="truncate text-sm text-muted-foreground">{capitalizeWords(card.beneficiary ?? '')}</p>
                             </div>
                         </div>
                         <dl className="mt-4 space-y-3">
