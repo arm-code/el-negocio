@@ -1,7 +1,7 @@
 // features/sales-notes/components/note-wizard.tsx
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, ArrowRight, ChevronRight, Loader2, MapPin, Minus, Phone, Plus, Save, Trash2, X } from 'lucide-react'
@@ -897,6 +897,8 @@ export function NoteWizard({ initialNote, draft, onCreated, exitHref }: NoteWiza
                     size="icon"
                     className="size-11 shrink-0"
                     aria-label="Una menos"
+                    // Sin robar el foco: el teclado sigue abierto y la hoja no salta
+                    onMouseDown={(e: MouseEvent) => e.preventDefault()}
                     disabled={shown.quantity <= LIMITS.minQuantity}
                     onClick={() =>
                       updateItem(shown.id, { quantity: Math.max(LIMITS.minQuantity, shown.quantity - 1) })
@@ -924,6 +926,8 @@ export function NoteWizard({ initialNote, draft, onCreated, exitHref }: NoteWiza
                     size="icon"
                     className="size-11 shrink-0"
                     aria-label="Una más"
+                    // Sin robar el foco: el teclado sigue abierto y la hoja no salta
+                    onMouseDown={(e: MouseEvent) => e.preventDefault()}
                     disabled={shown.quantity >= LIMITS.maxQuantity}
                     onClick={() =>
                       updateItem(shown.id, { quantity: Math.min(LIMITS.maxQuantity, shown.quantity + 1) })
