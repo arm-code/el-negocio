@@ -32,8 +32,7 @@ const FOCUS_RING = 'outline-none focus-visible:ring-[3px] focus-visible:ring-rin
 
 /** Pantalla principal de la herramienta: historial, búsqueda, detalle y borrado. */
 export function NotesHistory() {
-  const { routes, copy, business: businessStorage, catalog } = useSalesNotesConfig()
-  const NotePanel = catalog?.NotePanel
+  const { routes, copy, business: businessStorage } = useSalesNotesConfig()
   const canEditBusiness = Boolean(businessStorage.save)
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Note | null>(null)
@@ -186,7 +185,6 @@ export function NotesHistory() {
           <div className="space-y-8">
             <NoteCardPreview note={selected} />
 
-            {NotePanel && <NotePanel note={selected} />}
 
             <div className="border-t pt-6">
               <Button

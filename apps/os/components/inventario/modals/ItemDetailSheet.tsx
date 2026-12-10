@@ -224,7 +224,7 @@ export default function ItemDetailSheet({
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[15px] font-medium">{loan.party}</span>
                           <span className="block text-sm text-amber-700 dark:text-amber-400">
-                            {['Por entregar', outLabel(loan.outDate), loan.noteFolio].filter(Boolean).join(' · ')}
+                            {['Por entregar', outLabel(loan.outDate)].filter(Boolean).join(' · ')}
                           </span>
                         </span>
                         <span className="shrink-0 text-[15px] font-medium tabular-nums">{q(loan.quantity)}</span>
@@ -241,9 +241,9 @@ export default function ItemDetailSheet({
                       >
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[15px] font-medium">{loan.party}</span>
-                          {(due || loan.noteFolio) && (
+                          {due && (
                             <span className={cn('block text-sm', loan.overdue ? 'text-destructive' : 'text-muted-foreground')}>
-                              {[due, loan.noteFolio].filter(Boolean).join(' · ')}
+                              {due}
                             </span>
                           )}
                         </span>

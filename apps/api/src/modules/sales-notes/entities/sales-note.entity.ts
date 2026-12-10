@@ -104,21 +104,6 @@ export class SalesNote extends BaseEntity {
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive: boolean;
 
-  /** Cuándo sale lo que se renta (fecha local, YYYY-MM-DD). */
-  @Column({ name: 'rent_out_date', type: 'date', nullable: true })
-  rentOutDate: string | null;
-
-  /** Cuándo regresa lo que se renta. */
-  @Column({ name: 'rent_return_date', type: 'date', nullable: true })
-  rentReturnDate: string | null;
-
-  /**
-   * Cuánto ya descontó esta nota de cada artículo que se vende o se acaba
-   * (id del artículo → cantidad). Al editarla se aplica solo la diferencia.
-   */
-  @Column({ name: 'inventory_applied', type: 'jsonb', default: () => "'{}'" })
-  inventoryApplied: Record<string, number>;
-
   @OneToMany(() => SalesNoteItem, (item) => item.note, {
     cascade: true,
     eager: true,

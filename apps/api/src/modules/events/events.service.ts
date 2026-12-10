@@ -21,7 +21,6 @@ import { EventStatus } from './enums/event-status.enum';
 import { SalesNote } from '../sales-notes/entities/sales-note.entity';
 import { sortColumn } from '../../common/utils/sort-column';
 import { NotificationsService } from '../notifications/notifications.service';
-import { NoteInventoryService } from '../inventory/services/note-inventory.service';
 
 /** Cómo estaba antes de cambiarlo, para saber qué avisar. */
 const snapshot = ({
@@ -54,32 +53,7 @@ export class EventsService {
     @InjectRepository(SalesNote)
     private readonly salesNoteRepository: Repository<SalesNote>,
     private readonly notifications: NotificationsService,
-    private readonly noteInventory: NoteInventoryService,
   ) {}
-
-  /**
-   * Lo que renta la nota ligada sale el día del evento, si todavía no sale. No frena
-   * el evento: si no se puede (p. ej. no alcanza hoy), la nota conserva sus fechas.
-   */
-  private async followEvent(
-    businessId: string,
-    userId: string,
-    event: BusinessEvent,
-  ) {
-    if (!event.noteId) return;
-    try {
-      await this.noteInventory.followEvent(
-        businessId,
-        userId,
-        event.noteId,
-        event.eventDate,
-      );
-    } catch (error) {
-      this.logger.warn(
-        `No se pudieron pasar las fechas del evento ${event.id} a su nota: ${(error as Error).message}`,
-      );
-    }
-  }
 
   async create(
     businessId: string,
@@ -115,7 +89,6 @@ export class EventsService {
       );
     }
 
-    await this.followEvent(businessId, userId, saved);
     const reloaded = await this.getEntityOrFail(businessId, saved.id);
     this.notifications.agendaChanged(businessId, userId, null, reloaded);
     return this.toResponse(businessId, reloaded);
@@ -262,7 +235,6 @@ export class EventsService {
   ): Promise<BusinessEventResponseDto> {
     const entity = await this.getEntityOrFail(businessId, id);
     const before = snapshot(entity);
-    const noteBefore = entity.noteId;
 
     // Nombre y fecha no se pueden vaciar: un null se ignora
     if (dto.name != null) entity.name = dto.name.trim();
@@ -309,9 +281,6 @@ export class EventsService {
     if (dto.isActive != null) entity.isActive = dto.isActive;
 
     const saved = await this.eventRepository.save(entity);
-    if (saved.noteId !== noteBefore || saved.eventDate !== before.eventDate) {
-      await this.followEvent(businessId, userId, saved);
-    }
     this.notifications.agendaChanged(businessId, userId, before, saved);
     return this.toResponse(businessId, saved);
   }

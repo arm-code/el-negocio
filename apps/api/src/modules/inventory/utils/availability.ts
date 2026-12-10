@@ -1,5 +1,4 @@
 import { roundQuantity } from './quantity';
-import { nextDay } from './note-rules';
 
 /**
  * Cuántos quedan libres de lo que sale y regresa, por día. Sin base de datos: recibe
@@ -90,4 +89,11 @@ export function freeOverRange(
     days[0],
   );
   return { days, free: tightest.free, tightest: tightest.date };
+}
+
+/** El día siguiente a una fecha local (YYYY-MM-DD). */
+export function nextDay(date: string): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
 }

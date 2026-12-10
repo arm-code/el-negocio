@@ -39,11 +39,4 @@ export class QueryAvailabilityDto {
   @IsOptional()
   @IsDateString({ strict: true })
   to?: string;
-
-  @ApiPropertyOptional({
-    description: 'No contar lo que ocupa esta nota (la que se está editando).',
-  })
-  @IsOptional()
-  @IsUUID()
-  excludeNoteId?: string;
 }

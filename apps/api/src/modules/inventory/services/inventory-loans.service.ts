@@ -27,7 +27,7 @@ import {
   MovementOptions,
 } from './inventory-movements.service';
 
-const RELATIONS = ['item', 'location', 'createdBy', 'salesNote'];
+const RELATIONS = ['item', 'location', 'createdBy'];
 
 @Injectable()
 export class InventoryLoansService {
@@ -54,7 +54,6 @@ export class InventoryLoansService {
       .leftJoinAndSelect('loan.item', 'item')
       .leftJoinAndSelect('loan.location', 'location')
       .leftJoinAndSelect('loan.createdBy', 'createdBy')
-      .leftJoinAndSelect('loan.salesNote', 'salesNote')
       .where('loan.businessId = :businessId', { businessId });
 
     if (query.status === 'open') {
@@ -70,9 +69,6 @@ export class InventoryLoansService {
         'loan.closedAt IS NULL AND loan.deliveredAt IS NOT NULL AND loan.dueDate < :today',
         { today },
       );
-    }
-    if (query.noteId) {
-      qb.andWhere('loan.noteId = :noteId', { noteId: query.noteId });
     }
     if (query.itemId) {
       qb.andWhere('loan.itemId = :itemId', { itemId: query.itemId });
@@ -212,7 +208,7 @@ export class InventoryLoansService {
   async returnAll(
     businessId: string,
     userId: string,
-    by: { party?: string; noteId?: string },
+    by: { party?: string },
     options: MovementOptions,
   ): Promise<{ returned: number }> {
     const party = by.party ? normalizeParty(by.party) : null;
@@ -222,8 +218,6 @@ export class InventoryLoansService {
         .createQueryBuilder(InventoryLoan, 'loan')
         .where('loan.businessId = :businessId', { businessId })
         .andWhere('loan.closedAt IS NULL AND loan.deliveredAt IS NOT NULL');
-      if (by.noteId)
-        qb.andWhere('loan.noteId = :noteId', { noteId: by.noteId });
       if (party) qb.andWhere('LOWER(loan.party) = LOWER(:party)', { party });
       const open = await qb
         .orderBy('loan.itemId', 'ASC')

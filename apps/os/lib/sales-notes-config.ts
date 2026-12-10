@@ -2,7 +2,6 @@
 // Lo comparten la herramienta de notas y los lugares que muestran una nota (la agenda).
 import type { SalesNotesConfig } from '@el-negocio/tool-sales-notes'
 import { apiBusinessInfoStorage, apiNotesStorage } from '@/lib/sales-notes-storage'
-import { inventoryCatalog } from '@/components/inventario/note-inventory'
 
 const BASE = '/tools/notas-venta'
 
@@ -18,10 +17,9 @@ export const salesNotesConfig: SalesNotesConfig = {
   copy: {
     listDescription: 'Busca, comparte o administra tus notas y cotizaciones.',
     deleteWarning:
-      'Se borrará por completo y no podrás recuperarla. Lo que descontó del inventario regresa, y lo que rentó se da por regresado.',
+      'Se borrará por completo y no podrás recuperarla.',
     saveError: 'No se pudo guardar la nota. Revisa tu conexión y vuelve a intentar.',
     deleteError: 'No se pudo eliminar. Revisa tu conexión y vuelve a intentar.',
     notFoundHint: 'Puede que ya se haya eliminado.',
   },
-  catalog: inventoryCatalog,
 }

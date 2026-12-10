@@ -38,7 +38,6 @@ export function PrintSaleNoteDocument({ note, business }: SaleNoteDocumentProps)
   ].filter((line): line is string => Boolean(line && line.trim()))
 
   const accounts = (business.paymentAccounts ?? []).slice(0, MAX_ACCOUNTS)
-  const hasRent = Boolean(note.rentOutDate || note.rentReturnDate)
 
   return (
     <div
@@ -86,33 +85,14 @@ export function PrintSaleNoteDocument({ note, business }: SaleNoteDocumentProps)
           </div>
         </header>
 
-        {/* Cliente y, si se renta, el periodo */}
-        <section className={cn('mt-8 grid gap-4', hasRent ? 'grid-cols-2' : 'grid-cols-1')}>
+        {/* Cliente */}
+        <section className="mt-8">
           <div className="rounded-lg border border-violet-100 bg-violet-50/60 p-4">
             <h2 className="text-[11px] font-semibold uppercase tracking-widest text-violet-700">Cliente</h2>
             <p className="mt-1.5 text-base font-semibold">{capitalizeWords(note.customer.name)}</p>
             {note.customer.phone && <p className="text-[13px] text-neutral-600">Tel. {note.customer.phone}</p>}
             {note.customer.address && <p className="text-[13px] text-neutral-600">{capitalize(note.customer.address)}</p>}
           </div>
-          {hasRent && (
-            <div className="rounded-lg border border-violet-100 bg-violet-50/60 p-4">
-              <h2 className="text-[11px] font-semibold uppercase tracking-widest text-violet-700">Periodo de renta</h2>
-              <dl className="mt-1.5 space-y-0.5 text-[13px]">
-                {note.rentOutDate && (
-                  <div className="flex gap-2">
-                    <dt className="w-16 text-neutral-500">Salida</dt>
-                    <dd className="font-semibold">{formatDate(note.rentOutDate)}</dd>
-                  </div>
-                )}
-                {note.rentReturnDate && (
-                  <div className="flex gap-2">
-                    <dt className="w-16 text-neutral-500">Regreso</dt>
-                    <dd className="font-semibold">{formatDate(note.rentReturnDate)}</dd>
-                  </div>
-                )}
-              </dl>
-            </div>
-          )}
         </section>
 
         {/* Conceptos */}
@@ -132,7 +112,6 @@ export function PrintSaleNoteDocument({ note, business }: SaleNoteDocumentProps)
                 <td className="px-3 py-3 text-center tabular-nums text-neutral-400">{index + 1}</td>
                 <td className="px-3 py-3">
                   <span className="font-semibold">{capitalize(item.description)}</span>
-                  {item.detail && <span className="mt-0.5 block text-xs text-neutral-500">{item.detail}</span>}
                 </td>
                 <td className="px-3 py-3 text-center tabular-nums">{item.quantity}</td>
                 <td className="px-3 py-3 text-right tabular-nums">{formatCurrency(item.unitPrice)}</td>

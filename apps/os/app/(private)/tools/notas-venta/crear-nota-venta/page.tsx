@@ -29,12 +29,10 @@ function FromEvent({ eventId }: { eventId: string }) {
           phone: e.clientPhone ?? undefined,
           address: e.eventAddress ?? undefined,
         },
-        rentOutDate: e.eventDate ?? undefined,
       }}
       onCreated={async (note) => {
         await financeApi.linkEventNote(eventId, note.id)
         queryClient.invalidateQueries({ queryKey: ['agenda'] })
-        queryClient.invalidateQueries({ queryKey: ['inventory'] })
       }}
       exitHref={`/tools/eventos?evento=${encodeURIComponent(eventId)}`}
     />

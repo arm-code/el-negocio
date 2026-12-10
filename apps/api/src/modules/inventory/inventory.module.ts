@@ -25,7 +25,6 @@ import { InventoryLoansService } from './services/inventory-loans.service';
 import { InventoryLocationsService } from './services/inventory-locations.service';
 import { InventoryMovementsService } from './services/inventory-movements.service';
 import { InventoryStockTakeService } from './services/inventory-stock-take.service';
-import { NoteInventoryService } from './services/note-inventory.service';
 
 @Module({
   imports: [
@@ -57,11 +56,10 @@ import { NoteInventoryService } from './services/note-inventory.service';
     InventoryMovementsService,
     InventoryLoansService,
     InventoryImportService,
-    NoteInventoryService,
     InventoryAvailabilityService,
     InventoryStockTakeService,
     StorageService,
   ],
-  exports: [InventoryItemsService, NoteInventoryService],
+  exports: [InventoryItemsService],
 })
 export class InventoryModule {}

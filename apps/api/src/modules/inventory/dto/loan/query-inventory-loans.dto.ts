@@ -27,11 +27,4 @@ export class QueryInventoryLoansDto extends PaginationQueryDto {
   @IsOptional()
   @IsUUID()
   itemId?: string;
-
-  @ApiPropertyOptional({
-    description: 'Solo las rentas de esta nota de venta.',
-  })
-  @IsOptional()
-  @IsUUID()
-  noteId?: string;
 }

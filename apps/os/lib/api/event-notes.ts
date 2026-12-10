@@ -11,13 +11,11 @@ export interface LinkableNote {
   customerName: string;
   customerPhone: string | null;
   total: number;
-  rentOutDate: string | null;
-  rentReturnDate: string | null;
   eventId: string | null;
   eventName?: string | null;
   createdAt: string;
   /** Solo en sugerencias. */
-  reason?: 'client' | 'dates' | 'recent';
+  reason?: 'client' | 'recent';
 }
 
 export const eventNotesApi = {
