@@ -1,7 +1,7 @@
 import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
 import './globals.css';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import PwaRegistration from '@/components/PwaRegistration';
 import { Toaster } from 'sonner';
 import { Analytics } from '@vercel/analytics/next';
@@ -13,6 +13,15 @@ import { getInstanceBrand, PLATFORM_NAME } from '@/lib/instance-brand';
 
 // Dominio público de esta instancia (vista previa al compartir por WhatsApp, canonical)
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL;
+
+// Con el teclado abierto, la página se encoge sobre él (Chrome Android lo encima por
+// defecto): así lo fijo abajo, como los botones del asistente de notas o el pie de las
+// hojas, queda visible arriba del teclado en vez de quedar tapado.
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  interactiveWidget: 'resizes-content',
+};
 
 export async function generateMetadata(): Promise<Metadata> {
   const brand = await getInstanceBrand();

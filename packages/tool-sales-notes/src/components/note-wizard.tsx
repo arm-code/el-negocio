@@ -85,6 +85,11 @@ function useTypingMode() {
 
     document.addEventListener('focusin', onFocusIn)
     document.addEventListener('focusout', onFocusOut)
+    // El nombre se enfoca solo al montar, antes de que exista este listener
+    const active = document.activeElement
+    if (isField(active) && !(active instanceof HTMLInputElement && ['checkbox', 'radio', 'date'].includes(active.type))) {
+      root.setAttribute('data-typing', '')
+    }
     return () => {
       document.removeEventListener('focusin', onFocusIn)
       document.removeEventListener('focusout', onFocusOut)
