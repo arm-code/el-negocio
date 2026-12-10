@@ -138,7 +138,7 @@ export class RemindersService
     for (const loan of open) {
       if (!loan.deliveredAt) {
         if (loan.outDate && loan.outDate <= today) {
-          toDeliver.add(loan.noteId ?? loan.id);
+          toDeliver.add(loan.id);
         }
         continue;
       }

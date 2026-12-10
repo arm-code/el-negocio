@@ -14,7 +14,6 @@ const event: SuggestEvent = {
 const note = (over: Partial<SuggestNote> = {}): SuggestNote => ({
   customerName: 'Otra persona',
   customerPhone: null,
-  rentOutDate: null,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   ...over,
 });
@@ -32,16 +31,6 @@ describe('scoreNote', () => {
     ).toBe('client');
   });
 
-  it('fechas de renta cerca del evento', () => {
-    expect(scoreNote(note({ rentOutDate: '2026-12-12' }), event, now)).toEqual({
-      score: 2,
-      reason: 'dates',
-    });
-    expect(
-      scoreNote(note({ rentOutDate: '2026-12-20' }), event, now).score,
-    ).toBe(0);
-  });
-
   it('lo reciente suma poco; lo viejo y ajeno no se sugiere', () => {
     expect(
       scoreNote(
@@ -53,13 +42,16 @@ describe('scoreNote', () => {
     expect(scoreNote(note(), event, now)).toEqual({ score: 0, reason: null });
   });
 
-  it('el cliente gana a las fechas', () => {
+  it('el cliente gana a lo reciente', () => {
     const both = scoreNote(
-      note({ customerName: 'José Pérez', rentOutDate: '2026-12-14' }),
+      note({
+        customerName: 'José Pérez',
+        createdAt: new Date('2026-12-01T00:00:00Z'),
+      }),
       event,
       now,
     );
-    expect(both).toEqual({ score: 5, reason: 'client' });
+    expect(both).toEqual({ score: 4, reason: 'client' });
   });
 
   it('un nombre muy corto no basta', () => {

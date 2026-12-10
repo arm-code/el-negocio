@@ -1,11 +1,4 @@
-import {
-  Controller,
-  Get,
-  Param,
-  ParseUUIDPipe,
-  Query,
-  UseGuards,
-} from '@nestjs/common';
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ResponseMessage } from '../../../common/interceptors/transform.interceptor';
 import { CurrentBusiness } from '../../auth/decorators/current-business.decorator';
@@ -36,20 +29,6 @@ export class InventoryAvailabilityController {
       query.itemIds,
       query.from,
       query.to,
-      query.excludeNoteId,
     );
-  }
-
-  @Get('note/:noteId')
-  @ResponseMessage('Disponibilidad obtenida.')
-  @ApiOperation({
-    summary:
-      '¿Le alcanza a esta nota en sus fechas? Para el aviso de la agenda.',
-  })
-  forNote(
-    @CurrentBusiness() businessId: string,
-    @Param('noteId', ParseUUIDPipe) noteId: string,
-  ) {
-    return this.service.forNote(businessId, noteId);
   }
 }

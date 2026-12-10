@@ -126,7 +126,6 @@ describe('RemindersService', () => {
           party: 'Juan',
           deliveredAt: new Date(),
           dueDate: '2026-12-01',
-          noteId: null,
           outDate: null,
         },
         {
@@ -134,7 +133,6 @@ describe('RemindersService', () => {
           party: 'Boda',
           deliveredAt: null,
           dueDate: '2026-12-06',
-          noteId: 'n1',
           outDate: '2026-12-04',
         },
       ],

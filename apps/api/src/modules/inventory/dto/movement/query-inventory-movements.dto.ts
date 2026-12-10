@@ -19,11 +19,6 @@ export class QueryInventoryMovementsDto extends PaginationQueryDto {
   @IsUUID()
   userId?: string;
 
-  @ApiPropertyOptional({ description: 'Solo lo que movió esta nota de venta.' })
-  @IsOptional()
-  @IsUUID()
-  noteId?: string;
-
   @ApiPropertyOptional({
     example: '2026-01-01',
     description: 'Filtro de fecha inicio (ISO 8601).',

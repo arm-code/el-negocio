@@ -172,9 +172,6 @@ export interface InventoryMovement {
   loanId: string | null;
   /** A quién se prestó o rentó. */
   party: string | null;
-  /** La nota de venta que lo hizo. */
-  noteId: string | null;
-  noteFolio: string | null;
   snapshotStockBefore: InventoryStock;
   snapshotStockAfter: InventoryStock;
   createdAt: string;
@@ -197,8 +194,6 @@ export interface InventoryMovementsQueryParams {
   type?: InventoryMovementType;
   /** Solo lo que registró esta persona. */
   userId?: string;
-  /** Solo lo que movió esta nota de venta. */
-  noteId?: string;
   /** Fecha y hora ISO. */
   startDate?: string;
   endDate?: string;
@@ -232,8 +227,6 @@ export interface InventoryLoan {
   delivered: boolean;
   /** Cuándo debe salir (lo que está por entregar). */
   outDate: string | null;
-  noteId: string | null;
-  noteFolio: string | null;
 }
 
 export interface CreateInventoryLoanDto {
@@ -259,7 +252,6 @@ export interface InventoryLoansQueryParams {
   status?: 'open' | 'pending' | 'active' | 'closed' | 'all';
   overdue?: boolean;
   itemId?: string;
-  noteId?: string;
   search?: string;
 }
 
@@ -294,8 +286,6 @@ export interface PaginatedInventoryResponse<T> {
 export interface AvailabilityBooking {
   loanId: string;
   party: string;
-  noteId: string | null;
-  noteFolio: string | null;
   quantity: number;
   /** Primer y último día que ocupa; `to` null = hasta que regrese. */
   from: string;
@@ -316,14 +306,6 @@ export interface ItemAvailability {
   tightest: string;
   days: { date: string; free: number }[];
   bookings: AvailabilityBooking[];
-}
-
-export interface NoteAvailability {
-  noteId: string;
-  from: string;
-  to: string;
-  past: boolean;
-  lines: (ItemAvailability & { wanted: number; shortage: number })[];
 }
 
 // ─── Por surtir, Llegó mercancía y conteo ───────────────────────────────────

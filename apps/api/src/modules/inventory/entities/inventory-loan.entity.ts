@@ -1,5 +1,4 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
-import { SalesNote } from '../../sales-notes/entities/sales-note.entity';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { User } from '../../auth/entities/user.entity';
 import { quantityTransformer } from '../utils/quantity';
@@ -82,14 +81,6 @@ export class InventoryLoan extends BaseEntity {
 
   @Column({ name: 'closed_at', type: 'timestamptz', nullable: true })
   closedAt: Date | null;
-
-  /** La nota de venta que hizo esta renta, si la hizo una nota. */
-  @ManyToOne(() => SalesNote, { onDelete: 'SET NULL', nullable: true })
-  @JoinColumn({ name: 'note_id' })
-  salesNote: SalesNote | null;
-
-  @Column({ name: 'note_id', type: 'uuid', nullable: true })
-  noteId: string | null;
 
   /** Cuándo debe salir (fecha local). Solo para lo que está por entregar. */
   @Column({ name: 'out_date', type: 'date', nullable: true })

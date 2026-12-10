@@ -11,9 +11,6 @@ export class SalesNoteItemResponseDto {
   @ApiProperty({ example: 'Mesa tablón rectangular 2.40m' })
   concept: string;
 
-  @ApiPropertyOptional({ description: 'Detalle del concepto; vacío si no tiene.' })
-  detail: string | null;
-
   @ApiProperty({ example: 2 })
   quantity: number;
 
@@ -23,11 +20,6 @@ export class SalesNoteItemResponseDto {
   @ApiProperty({ example: 300.0 })
   amount: number;
 
-  @ApiPropertyOptional({
-    description: 'Artículo del inventario; vacío si es libre.',
-  })
-  inventoryItemId: string | null;
-
   static fromEntity(entity: SalesNoteItem): SalesNoteItemResponseDto {
     const dto = new SalesNoteItemResponseDto();
     dto.id = entity.id;
@@ -35,8 +27,6 @@ export class SalesNoteItemResponseDto {
     dto.quantity = Number(entity.quantity ?? 0);
     dto.unitPrice = Number(entity.unitPrice ?? 0);
     dto.amount = Number(entity.amount ?? 0);
-    dto.detail = entity.detail ?? null;
-    dto.inventoryItemId = entity.inventoryItemId ?? null;
     return dto;
   }
 }
@@ -91,25 +81,13 @@ export class SalesNoteResponseDto {
   isActive: boolean;
 
   @ApiPropertyOptional({
-    example: '2026-12-14',
-    description: 'Cuándo sale lo que se renta.',
-  })
-  rentOutDate: string | null;
-
-  @ApiPropertyOptional({
-    example: '2026-12-15',
-    description: 'Cuándo regresa.',
-  })
-  rentReturnDate: string | null;
-
-  @ApiPropertyOptional({
     description: 'Nombre de lo agendado a lo que está ligada, si se pidió.',
     nullable: true,
   })
   eventName?: string | null;
 
   @ApiPropertyOptional({
-    enum: ['client', 'dates', 'recent'],
+    enum: ['client', 'recent'],
     description: 'Solo en sugerencias: por qué se sugiere.',
   })
   reason?: SuggestReason;
@@ -144,8 +122,6 @@ export class SalesNoteResponseDto {
     if (entity.event !== undefined) dto.eventName = entity.event?.name ?? null;
     dto.notes = entity.notes;
     dto.isActive = entity.isActive;
-    dto.rentOutDate = entity.rentOutDate ?? null;
-    dto.rentReturnDate = entity.rentReturnDate ?? null;
     dto.items = (entity.items || []).map((item) =>
       SalesNoteItemResponseDto.fromEntity(item),
     );

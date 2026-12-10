@@ -4,7 +4,6 @@
 export interface SuggestNote {
   customerName: string;
   customerPhone: string | null;
-  rentOutDate: string | null;
   createdAt: Date;
 }
 
@@ -15,10 +14,8 @@ export interface SuggestEvent {
   eventDate: string | null;
 }
 
-export type SuggestReason = 'client' | 'dates' | 'recent';
+export type SuggestReason = 'client' | 'recent';
 
-/** Días alrededor del evento en que una renta se considera "de esas fechas". */
-export const NEAR_DAYS = 3;
 /** Qué tan nueva tiene que ser una nota para sugerirla sin otra razón. */
 export const RECENT_DAYS = 30;
 
@@ -35,11 +32,9 @@ export const plainName = (text: string | null | undefined): string =>
 export const plainPhone = (text: string | null | undefined): string =>
   (text ?? '').replace(/\D/g, '').slice(-10);
 
-const day = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86_400_000;
-
 /**
  * Qué tanto se parece una nota al evento y por qué. 0 = no se sugiere.
- * Mismo cliente pesa más que fechas cercanas, y eso más que ser reciente.
+ * Mismo cliente pesa más que ser reciente.
  */
 export function scoreNote(
   note: SuggestNote,
@@ -60,15 +55,6 @@ export function scoreNote(
   if (samePhone || sameName) {
     score += samePhone && sameName ? 4 : 3;
     reason = 'client';
-  }
-
-  if (
-    note.rentOutDate &&
-    event.eventDate &&
-    Math.abs(day(note.rentOutDate) - day(event.eventDate)) <= NEAR_DAYS
-  ) {
-    score += 2;
-    reason ??= 'dates';
   }
 
   const age = (now.getTime() - note.createdAt.getTime()) / 86_400_000;

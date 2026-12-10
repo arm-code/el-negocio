@@ -93,9 +93,6 @@ export interface SalesNote {
   eventId: string | null;
   notes: string | null;
   items: SalesNoteItem[];
-  /** Cuándo sale y regresa lo que se renta (YYYY-MM-DD). */
-  rentOutDate: string | null;
-  rentReturnDate: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -103,13 +100,9 @@ export interface SalesNote {
 export interface SalesNoteItem {
   id: string;
   concept: string;
-  /** Detalle del concepto (descripción del artículo al armar la nota). */
-  detail: string | null;
   quantity: number;
   unitPrice: number;
   amount: number;
-  /** Artículo del inventario; vacío si es un concepto libre. */
-  inventoryItemId: string | null;
 }
 
 export interface PaymentCard {

@@ -9,7 +9,6 @@ import {
   Max,
   MaxLength,
   Min,
-  ValidateIf,
 } from 'class-validator';
 
 export class ReturnInventoryLoanDto {
@@ -48,24 +47,12 @@ export class ReturnInventoryLoanDto {
 }
 
 export class ReturnAllInventoryLoansDto {
-  @ApiPropertyOptional({ example: 'Maestra Ana' })
+  @ApiProperty({ example: 'Maestra Ana' })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,
   )
-  @ValidateIf((o: ReturnAllInventoryLoansDto) => !o.noteId)
   @IsString()
   @IsNotEmpty()
   @MaxLength(150)
-  party?: string;
-
-  @ApiPropertyOptional({ description: 'Todo lo de esta nota de venta.' })
-  @IsOptional()
-  @IsUUID()
-  noteId?: string;
-}
-
-export class DeliverNoteLoansDto {
-  @ApiProperty({ description: 'La nota cuyas rentas ya salieron.' })
-  @IsUUID()
-  noteId: string;
+  party: string;
 }

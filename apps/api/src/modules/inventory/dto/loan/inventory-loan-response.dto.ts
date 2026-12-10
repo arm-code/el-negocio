@@ -25,8 +25,6 @@ export class InventoryLoanResponseDto {
   delivered: boolean;
   @ApiPropertyOptional({ description: 'Cuándo debe salir.' }) outDate:
     string | null;
-  @ApiPropertyOptional() noteId: string | null;
-  @ApiPropertyOptional({ example: 'NV-0012' }) noteFolio: string | null;
 
   static fromEntity(e: InventoryLoan, today: string): InventoryLoanResponseDto {
     const dto = new InventoryLoanResponseDto();
@@ -53,8 +51,6 @@ export class InventoryLoanResponseDto {
     dto.createdAt = e.createdAt;
     dto.closedAt = e.closedAt;
     dto.outDate = e.outDate;
-    dto.noteId = e.noteId;
-    dto.noteFolio = e.salesNote?.folio || null;
     return dto;
   }
 }

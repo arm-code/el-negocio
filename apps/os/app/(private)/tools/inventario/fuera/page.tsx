@@ -6,7 +6,7 @@
 import { Suspense, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronRight, Clock, Loader2, PackageCheck } from 'lucide-react'
+import { ChevronRight, Clock, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/admin/page-header'
 import { BackLink } from '@/components/ui/back-link'
@@ -52,26 +52,20 @@ function groupByParty(loans: InventoryLoan[]): PartyGroup[] {
   return [...map.values()].sort((a, b) => Number(b.overdue) - Number(a.overdue))
 }
 
-interface NoteGroup {
+interface PendingGroup {
   key: string
-  noteId: string | null
   title: string
   loans: InventoryLoan[]
 }
 
-/** Lo que está por entregar, junto por nota (en el orden en que sale). */
-function groupByNote(loans: InventoryLoan[]): NoteGroup[] {
-  const map = new Map<string, NoteGroup>()
+/** Lo que está por entregar, junto por persona (en el orden en que sale). */
+function groupPending(loans: InventoryLoan[]): PendingGroup[] {
+  const map = new Map<string, PendingGroup>()
   for (const loan of loans) {
-    const key = loan.noteId ?? loan.id
+    const key = loan.party ?? loan.id
     let group = map.get(key)
     if (!group) {
-      group = {
-        key,
-        noteId: loan.noteId,
-        title: [loan.noteFolio, loan.party].filter(Boolean).join(' · '),
-        loans: [],
-      }
+      group = { key, title: loan.party ?? '', loans: [] }
       map.set(key, group)
     }
     group.loans.push(loan)
@@ -101,7 +95,7 @@ function Fuera() {
     queryFn: () => inventarioApi.getLoans({ status: 'pending', search: search || undefined, limit: 100 }),
     enabled: !onlyOverdue,
   })
-  const pendingGroups = useMemo(() => groupByNote(pendingQuery.data?.items ?? []), [pendingQuery.data])
+  const pendingGroups = useMemo(() => groupPending(pendingQuery.data?.items ?? []), [pendingQuery.data])
   const summaryQuery = useQuery({ queryKey: ['inventory', 'summary'], queryFn: () => inventarioApi.getSummary() })
   const locationsQuery = useQuery({ queryKey: ['inventory', 'locations'], queryFn: () => inventarioApi.getLocations() })
 
@@ -121,17 +115,6 @@ function Fuera() {
     },
   })
 
-  const deliver = useMutation({
-    mutationFn: (noteId: string) => inventarioApi.deliverNote(noteId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['inventory'] })
-      toast.success('Listo: ya salieron')
-    },
-    onError: (err: unknown) => {
-      const message = err instanceof Error && err.message ? err.message : 'Revisa tu conexión e intenta de nuevo.'
-      toast.error('No se pudo guardar', { description: message })
-    },
-  })
 
   // Para registrar el regreso de un solo artículo hace falta el artículo completo
   const openReturn = async (loan: InventoryLoan) => {
@@ -193,20 +176,6 @@ function Fuera() {
               <p className="text-sm text-muted-foreground">
                 {group.loans.map((l) => `${formatQuantity(l.quantity, l.itemUnit)} ${l.itemName ?? ''}`.trim()).join(', ')}
               </p>
-              {group.noteId && (
-                <Button
-                  className={cn(TOUCH, 'w-full')}
-                  disabled={deliver.isPending && deliver.variables === group.noteId}
-                  onClick={() => deliver.mutate(group.noteId!)}
-                >
-                  {deliver.isPending && deliver.variables === group.noteId ? (
-                    <Loader2 className="animate-spin" aria-hidden />
-                  ) : (
-                    <PackageCheck aria-hidden />
-                  )}
-                  Ya salieron
-                </Button>
-              )}
             </Card>
           ))}
         </section>
@@ -256,7 +225,6 @@ function Fuera() {
                             <span className="block truncate text-sm text-muted-foreground">
                               {[
                                 group.loans.length > 1 ? dueLabel(loan.dueDate, loan.overdue) : null,
-                                loan.noteFolio,
                                 loan.locationName ? `de ${loan.locationName}` : null,
                                 loan.note,
                               ]

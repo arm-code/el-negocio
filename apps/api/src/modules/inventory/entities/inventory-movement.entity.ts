@@ -1,5 +1,4 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
-import { SalesNote } from '../../sales-notes/entities/sales-note.entity';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { InventoryMovementType } from '../enums/inventory-movement-type.enum';
 import { quantityTransformer } from '../utils/quantity';
@@ -105,12 +104,4 @@ export class InventoryMovement extends BaseEntity {
 
   @Column({ name: 'loan_id', type: 'uuid', nullable: true })
   loanId: string | null;
-
-  /** La nota de venta que hizo este movimiento. */
-  @ManyToOne(() => SalesNote, { onDelete: 'SET NULL', nullable: true })
-  @JoinColumn({ name: 'note_id' })
-  salesNote: SalesNote | null;
-
-  @Column({ name: 'note_id', type: 'uuid', nullable: true })
-  noteId: string | null;
 }

@@ -15,7 +15,6 @@ import { DetailSection } from '@el-negocio/ui/detail'
 import { Skeleton } from '@/components/ui/skeleton'
 import { InlineError } from '@/components/ui/states'
 import { financeApi } from '@/lib/api/finance'
-import { NoteShortageWarning } from '@/components/inventario/Availability'
 import { EventNoteLink } from '@/components/events/event-note-link'
 
 /** Lo que se puede pedir al agendar o corregir; la agenda lo ofrece como "+ ...". */
@@ -98,7 +97,6 @@ export function AgendaExtras({ event, wanted = [] }: { event: AgendaEvent; wante
           ) : (
             <EventNoteLink event={event} noteId={link.data} onChange={(id) => save.mutate(id)} saving={save.isPending} />
           )}
-          {link.data && <NoteShortageWarning noteId={link.data} />}
           {link.data && (
             <SalesNotesProvider config={salesNotesConfig}>
               <NoteShareActions noteId={link.data} />

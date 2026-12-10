@@ -18,7 +18,6 @@ import { InlineError } from '@/components/ui/states'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { eventNotesApi, type LinkableNote } from '@/lib/api/event-notes'
 import { formatCurrency } from '@/lib/format'
-import { rangeLabel } from '@/lib/inventario/labels'
 import { cn } from '@/lib/utils'
 
 const NOTE_HREF = (id: string) => `/tools/notas-venta/editar-nota-venta/${encodeURIComponent(id)}`
@@ -26,17 +25,11 @@ export const NEW_NOTE_HREF = (eventId: string) => `/tools/notas-venta/crear-nota
 
 const REASON: Record<NonNullable<LinkableNote['reason']>, string> = {
   client: 'Mismo cliente',
-  dates: 'Fechas cercanas',
   recent: 'Reciente',
 }
 
 const createdFmt = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' })
 const kind = (note: LinkableNote) => (note.status === 'quote' ? 'Cotización' : 'Nota')
-
-function rentText(note: LinkableNote): string | null {
-  if (!note.rentOutDate) return null
-  return `Renta ${rangeLabel(note.rentOutDate, note.rentReturnDate ?? note.rentOutDate)}`
-}
 
 export function EventNoteLink({
   event,
@@ -77,7 +70,6 @@ export function EventNoteLink({
     if (note.isError) return <InlineError message="No se pudo cargar la nota." onRetry={() => note.refetch()} />
     if (!note.data) return <Skeleton className="h-28 w-full rounded-xl" />
     const n = note.data
-    const rent = rentText(n)
     return (
       <div className="space-y-3 rounded-xl border bg-card p-4">
         <div className="flex items-start gap-3">
@@ -89,7 +81,6 @@ export function EventNoteLink({
               {n.folio} <span className="font-normal text-muted-foreground">· {kind(n)}</span>
             </p>
             <p className="truncate text-[15px]">{n.customerName}</p>
-            {rent && <p className="text-sm text-muted-foreground">{rent}</p>}
           </div>
           <p className="shrink-0 font-semibold tabular-nums">{formatCurrency(n.total)}</p>
         </div>
@@ -217,7 +208,6 @@ function PickNotePanel({
             <ul className="divide-y overflow-hidden rounded-xl border">
               {notes.map((n) => {
                 const elsewhere = Boolean(n.eventId && n.eventId !== event.id)
-                const rent = rentText(n)
                 return (
                   <li key={n.id}>
                     <button
@@ -236,7 +226,7 @@ function PickNotePanel({
                         <span className="block truncate text-sm text-muted-foreground">
                           {elsewhere
                             ? `Ligada a ${n.eventName ?? 'otro evento'}`
-                            : [n.reason && REASON[n.reason], kind(n), rent ?? `del ${createdFmt.format(new Date(n.createdAt)).replace('.', '')}`]
+                            : [n.reason && REASON[n.reason], kind(n), `del ${createdFmt.format(new Date(n.createdAt)).replace('.', '')}`]
                                 .filter(Boolean)
                                 .join(' · ')}
                         </span>

@@ -25,17 +25,13 @@ function toNote(note: SalesNote): Note {
     items: note.items.map((item) => ({
       id: item.id,
       description: item.concept,
-      detail: item.detail ?? undefined,
       quantity: Number(item.quantity),
       unitPrice: Number(item.unitPrice),
-      inventoryItemId: item.inventoryItemId ?? undefined,
     })),
     applyIva: note.applyIva,
     ivaRate: Number(note.ivaRate),
     notes: note.notes || undefined,
     status: note.status === 'quote' ? 'quote' : 'issued',
-    rentOutDate: note.rentOutDate ?? undefined,
-    rentReturnDate: note.rentReturnDate ?? undefined,
     createdAt: note.createdAt,
     updatedAt: note.updatedAt,
   }
@@ -55,14 +51,9 @@ function toPayload(input: NoteInput) {
     ivaRate: input.ivaRate,
     items: input.items.map((item) => ({
       concept: item.description,
-      detail: item.detail ?? null,
       quantity: item.quantity,
       unitPrice: item.unitPrice,
-      inventoryItemId: item.inventoryItemId ?? null,
     })),
-    // null borra las fechas si la nota ya no renta nada
-    rentOutDate: input.rentOutDate ?? null,
-    rentReturnDate: input.rentReturnDate ?? null,
   }
 }
 
